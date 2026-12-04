@@ -423,6 +423,10 @@ html {
    each beat is its own block and stays under the cap. */
 .cv-entry__body,
 .cv-intro__text { width: fit-content; max-width: 54ch; text-wrap: balance; }
+/* Running text sits a touch quieter than its title. Colour, not opacity:
+   script.js animates opacity on the intro text. Links inherit it. */
+.cv-entry__body,
+.cv-intro__text { color: color-mix(in srgb, var(--text-lit) 85%, transparent); }
 .cv-entry__beat { display: block; text-wrap: balance; }
 #path .cv-entry__body { width: 100%; }
 .cv-entry__body + .cv-entry__body { margin-block-start: var(--lamp-gap); }
@@ -450,7 +454,7 @@ html {
   grid-auto-rows: calc(var(--lamp-gap) * 2);
   column-gap: min(calc(var(--lamp-gap) * 2), 8vw);
   row-gap: 6px;
-  margin-block-start: calc(var(--lamp-gap) / 3);
+  margin-block-start: calc(var(--lamp-gap) / 2);
   width: max-content;
   max-width: 100%;
   color: inherit;
@@ -924,9 +928,7 @@ a:focus-visible {
 
   .cv-clients {
     --logo-scale: 0.89;
-    /* Matches the ink-to-ink gap between logo rows (row height, the 6px
-       row-gap, and the centering inside each row). */
-    margin-block-start: 18px;
+    margin-block-start: 24px;
   }
 
   .social-home { display: none; }
