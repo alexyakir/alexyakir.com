@@ -417,7 +417,7 @@ html {
 /* h2 default is bold + larger; pull both back to body so the only weight
    bump in the system happens on .cv-entry__title — nowhere else. */
 .cv-entry__head { font-size: inherit; font-weight: inherit; width: fit-content; }
-.cv-entry__title { font-weight: 600; text-wrap: balance; }
+.cv-entry__title { font-weight: 800; text-wrap: balance; }
 /* balance evens the rag, but Chrome gives up past 6 lines (pretty past 8)
    and wraps as if the property were unset. Path is longer than that, so
    each beat is its own block and stays under the cap. */
@@ -876,7 +876,7 @@ a:focus-visible {
     /* Same size and weight as "Projects and experience". */
     font-size: inherit;
     line-height: var(--base-lh);
-    font-weight: 600;
+    font-weight: 800;
     color: var(--text-lit);
     text-shadow: none;
     text-wrap: balance;
