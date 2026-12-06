@@ -4,24 +4,6 @@
   initial-value: 0;
 }
 
-/* Single brightness variable for each intro and entry. 0 is away from the
-   lamp, 1 is dialed. The sheet on that block (see .cv-intro::after) is the
-   only dim: words and pictures fade together. inherits so a child can read
-   the parent's value. */
-@property --bright {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-
-@property --lit-angle {
-  syntax: "<angle>";
-  inherits: true;
-  initial-value: 135deg;
-}
-
-
-
 :root,
 :root[data-theme="light"] {
   --ink:         #0a0a0a;
@@ -304,9 +286,8 @@ html {
   max-width: min(450px, 54ch);
 }
 /* Picture box. Stays fully opaque: fading this box is what makes iOS Safari
-   drop playback. The entry sheet above it does the dimming. translateZ keeps
-   the hardware video layer inside the stage so that sheet paints over the
-   picture instead of the phone drawing the video on top. Stacked theme cuts
+   drop playback. translateZ keeps the hardware video layer inside the stage,
+   so the phone does not draw the video on top of the page. Stacked theme cuts
    share one grid cell; opacity + visibility hide the inactive one without
    display:none, so it can resume on a theme switch. */
 .cv-entry__stage {
@@ -400,21 +381,6 @@ html {
   color: var(--text-lit);
   scroll-margin-top: var(--dial-y);
 }
-/* One sheet per intro and per entry, including entries that are only words.
-   Page color. At rest it covers 78%, which leaves the old 22% of the block
-   showing; at the lamp it is gone. It does not catch clicks, so links and
-   the entry itself still receive them. */
-.cv-intro::after,
-.cv-entry::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: var(--surface);
-  opacity: calc(0.78 * (1 - var(--bright, 0)));
-}
-
 .cv-entry { display: flex; flex-direction: column; }
 /* h2 default is bold + larger; pull both back to body so the only weight
    bump in the system happens on .cv-entry__title — nowhere else. */
@@ -501,14 +467,6 @@ html {
 .cv-clients__logo--honeybook { --logo-h: 9.5px; }
 .cv-clients__logo--navina    { --logo-h: 20px; }
 
-/* The bright trigger. Three reasons an entry can be lit — dialed at the
-   detent, click-committed mid-scroll, or hovered with a real pointer.
-   --bright is driven by JS (script.js: setBright) rather than a CSS
-   transition because @property transitions on cv-entry sections were
-   silently dropped by the browser, leaving non-intro entries stuck dim.
-   The motion-driven animation guarantees the same envelope on every
-   transition, regardless of which trigger fires it. */
-
 @media (hover: hover) and (pointer: fine) {
   /* Pointer affordance only on entries that aren't already at the dial —
      clicking a dialed entry is a no-op and shouldn't pretend otherwise. */
@@ -521,7 +479,6 @@ html {
 a {
   color: inherit;
   text-decoration: underline;
-  /* Same colour as the words, so the entry sheet fades the underline with them. */
   text-decoration-color: currentColor;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 1.5px;
@@ -532,18 +489,158 @@ a:focus-visible {
   outline-offset: 2px;
   border-radius: 2px;
 }
-/* The sheet covers the entry, so a keyboard ring drawn with the link would
-   sit under it. Lift only the focused link above that sheet. */
-.cv-intro a:focus-visible,
-.cv-entry a:focus-visible {
-  position: relative;
-  z-index: 3;
+/* A link in running text sits on a tile instead of an underline. The tile
+   is the link's own background. Inline padding is cancelled by a matching
+   negative margin and block padding never moves an inline line, so the
+   words stay exactly where they were. The block padding is sized from the
+   line height, so tiles on neighbouring lines never touch. A link that
+   wraps gets one tile per line. --link-tile is how much of the text color
+   the tile carries, at rest and lit; links.js reads the same two numbers. */
+:root {
+  --link-tile: 0.08;
+  --link-tile-lit: 0.12;
 }
 
-.cv-entry__body a:hover,
-.cv-intro a:hover {
-  color: var(--ink-strong);
-  text-decoration-color: var(--ink-strong);
+:root[data-theme="dark"] {
+  --link-tile: 0.14;
+  --link-tile-lit: 0.22;
+}
+
+.cv-entry__body a {
+  --tile-pad-inline: 0.18em;
+  --tile-gap: 3px;
+  text-decoration: none;
+  padding: calc((1lh - 1.18em - var(--tile-gap)) / 2) var(--tile-pad-inline);
+  margin-inline: calc(-1 * var(--tile-pad-inline));
+  border-radius: 0.3em;
+  background-color: color-mix(in srgb, var(--text-lit) calc(100% * var(--link-tile)), transparent);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition:
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@supports (corner-shape: squircle) {
+  .cv-entry__body a {
+    border-radius: 0.5em;
+    corner-shape: squircle;
+  }
+}
+
+@media (hover: hover) {
+  :root:not(.has-link-glow) .cv-entry__body a:hover {
+    color: var(--text-lit);
+    background-color: color-mix(in srgb, var(--text-lit) calc(100% * var(--link-tile-lit)), transparent);
+  }
+}
+
+/* With the glow ready (desktop, see links.js), a hovered link rises above
+   the canvas, and --lift runs 0 → 1: its own tile fades out as the canvas
+   draws the lit one in the same place, and its words come to full ink. */
+@property --lift {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.link-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 600px;
+  height: 180px;
+  pointer-events: none;
+}
+
+:root.has-link-glow .cv-entry__body a {
+  --tile-rest: color-mix(in srgb, var(--text-lit) calc(100% * var(--link-tile)), transparent);
+  --tile-now: color-mix(in srgb, var(--tile-rest), transparent calc(100% * var(--lift)));
+  --ink-now: color-mix(in srgb, var(--text-lit) calc(85% + 15% * var(--lift)), transparent);
+  color: var(--ink-now);
+  background-color: var(--tile-now);
+  transition: --lift 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root.has-link-glow[data-theme="dark"] .cv-entry__body a {
+  text-shadow:
+    0 0 1px rgb(255 255 255 / calc(0.35 * var(--lift))),
+    0 0 10px rgb(255 255 255 / calc(0.45 * var(--lift)));
+}
+
+:root.has-link-glow .cv-entry__body a.is-raised {
+  position: relative;
+  z-index: 4;
+}
+
+:root.has-link-glow .cv-entry__body a.is-lit {
+  --lift: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root.has-link-glow .cv-entry__body a { transition-duration: 120ms; }
+}
+
+/* The site preview card (desktop, see links.js). Fixed to the viewport,
+   placed above the hovered link, and grown from the link's side. */
+.link-preview {
+  --x: 0px;
+  --y: 0px;
+  --origin-y: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  width: 320px;
+  height: 168px;
+  overflow: hidden;
+  border-radius: 10px;
+  pointer-events: none;
+  opacity: 0;
+  translate: var(--x) var(--y);
+  scale: 0.96;
+  transform-origin: 50% var(--origin-y);
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(10 10 10 / 0.08),
+    0 4px 10px -4px rgb(53 53 79 / 0.18),
+    0 14px 34px -10px rgb(53 53 79 / 0.28);
+  transition:
+    opacity 160ms cubic-bezier(0.32, 0.72, 0, 1),
+    scale 200ms cubic-bezier(0.32, 0.72, 0, 1),
+    translate 220ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:root[data-theme="dark"] .link-preview {
+  background: #1a1a1a;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.09),
+    0 16px 40px -10px rgb(0 0 0 / 0.7);
+}
+
+.link-preview.is-open {
+  opacity: 1;
+  scale: 1;
+}
+
+.link-preview.is-instant {
+  transition: opacity 160ms cubic-bezier(0.32, 0.72, 0, 1), scale 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.link-preview__shot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link-preview,
+  .link-preview.is-instant {
+    scale: 1;
+    transition: opacity 120ms linear;
+  }
 }
 
 .theme-toggle {
@@ -954,9 +1051,6 @@ a:focus-visible {
     height: auto;
   }
 
-  .cv-intro::after,
-  .cv-entry::after { opacity: 0; }
-
   .cv-clients {
     --logo-scale: 0.944;
     margin-block-start: var(--lamp-gap);
@@ -976,40 +1070,6 @@ a:focus-visible {
   .theme-toggle__lamp,
   .theme-toggle__lamp::after { transition: none; }
   .theme-toggle:active .theme-toggle__lamp { transform: none; }
-}
-
-/* Optional Pure-CSS Scroll-Driven Timeline Driver (`data-optical-driver="css"`,
-   or `?optical=css`). Drives `--bright` and `--lit-angle` from
-   `animation-timeline: view()` for A/B comparison against the JS optical curve.
-
-   `cover 0%` is the moment an entry's top edge enters at the viewport bottom,
-   so `cover (100dvh - Y)` is the moment that edge reaches viewport-y Y — true
-   for any entry height. Both ranges are measured from that edge:
-     - bright peaks when the edge sits on the dial and decays quadratically
-       over --optical-reach (3 lines) either side, mirroring brightFromDistance;
-     - lit-angle sweeps 135deg → 45deg as the edge passes the lamp ±350px. */
-@supports (animation-timeline: view()) {
-  @keyframes optical-bright {
-    0%   { --bright: 0; animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
-    50%  { --bright: 1; animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
-    100% { --bright: 0; }
-  }
-  @keyframes optical-angle {
-    from { --lit-angle: 135deg; }
-    to   { --lit-angle: 45deg; }
-  }
-
-  :root[data-optical-driver="css"] .cv-intro,
-  :root[data-optical-driver="css"] .cv-entry {
-    --optical-reach: calc(3 * var(--lamp-gap));
-    animation: optical-bright linear both, optical-angle linear both;
-    animation-timeline: view(), view();
-    animation-range:
-      cover calc(100dvh - var(--dial-y) - var(--optical-reach))
-      cover calc(100dvh - var(--dial-y) + var(--optical-reach)),
-      cover calc(100dvh - var(--tick-y) - 350px)
-      cover calc(100dvh - var(--tick-y) + 350px);
-  }
 }
 
 /* A phone is read at arm's length and tapped with a thumb, so a touch screen
@@ -1221,91 +1281,116 @@ a:focus-visible {
   }
 }
 
-/* Below the bar the page blurs and fades into the page color, like
+/* At the screen edges the page blurs and fades into the page color, like
    jiggicons.com: seven stacked layers, each blurring twice as much as the
-   one above, each shown in a band that overlaps its neighbours so the steps
-   blend. Safari sees a blur strip on its bottom edge and fills the space
-   under its toolbar with the page color. On iOS 26 that space is exactly
-   the bottom safe area, and Safari cuts it off, so the fade lives above it
-   and ends solid where Safari's fill begins. Phone only; it comes in with
-   the bar. */
-.bottom-blur { display: none; }
+   one nearer the page, each shown in a band that overlaps its neighbours so
+   the steps blend. The phone has it at the bottom only, under the bar.
+   Safari sees a blur strip on its bottom edge and fills the space under its
+   toolbar with the page color. On iOS 26 that space is exactly the bottom
+   safe area, and Safari cuts it off, so the fade lives above it and ends
+   solid where Safari's fill begins. Wider screens and mouse screens fade at
+   the top too, and the name column rides above both. Both come in with the
+   bar. */
+.bottom-blur,
+.top-blur {
+  --hidden: env(safe-area-inset-bottom, 0px);
+  --toward: to top;
+  --fade: 150px;
+  display: none;
+  position: fixed;
+  z-index: 19;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--hidden) + var(--fade));
+  pointer-events: none;
+  background-image: linear-gradient(var(--toward),
+    var(--surface) 0,
+    color-mix(in srgb, var(--surface) 100%, transparent) calc(var(--hidden) + var(--fade) * 0),
+    color-mix(in srgb, var(--surface) 73.8%, transparent) calc(var(--hidden) + var(--fade) * 0.0542),
+    color-mix(in srgb, var(--surface) 54.1%, transparent) calc(var(--hidden) + var(--fade) * 0.1083),
+    color-mix(in srgb, var(--surface) 38.2%, transparent) calc(var(--hidden) + var(--fade) * 0.1625),
+    color-mix(in srgb, var(--surface) 27.8%, transparent) calc(var(--hidden) + var(--fade) * 0.2167),
+    color-mix(in srgb, var(--surface) 19.4%, transparent) calc(var(--hidden) + var(--fade) * 0.2708),
+    color-mix(in srgb, var(--surface) 12.6%, transparent) calc(var(--hidden) + var(--fade) * 0.325),
+    color-mix(in srgb, var(--surface) 7.5%, transparent) calc(var(--hidden) + var(--fade) * 0.3792),
+    color-mix(in srgb, var(--surface) 4.2%, transparent) calc(var(--hidden) + var(--fade) * 0.4333),
+    color-mix(in srgb, var(--surface) 2.1%, transparent) calc(var(--hidden) + var(--fade) * 0.4875),
+    color-mix(in srgb, var(--surface) 0.8%, transparent) calc(var(--hidden) + var(--fade) * 0.5417),
+    color-mix(in srgb, var(--surface) 0.2%, transparent) calc(var(--hidden) + var(--fade) * 0.5958),
+    color-mix(in srgb, var(--surface) 0%, transparent) calc(var(--hidden) + var(--fade) * 0.65));
+  transition: opacity 800ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bottom-blur > *,
+.top-blur > * {
+  position: absolute;
+  inset: 0;
+}
+
+.bottom-blur > :nth-child(1),
+.top-blur > :nth-child(1) {
+  backdrop-filter: blur(0.25px);
+  mask-image: linear-gradient(var(--toward), transparent calc(var(--hidden) + var(--fade) * 0.6), #000 calc(var(--hidden) + var(--fade) * 0.74), #000 calc(var(--hidden) + var(--fade) * 0.88), transparent calc(var(--hidden) + var(--fade) * 1));
+}
+
+.bottom-blur > :nth-child(2),
+.top-blur > :nth-child(2) {
+  backdrop-filter: blur(0.5px);
+  mask-image: linear-gradient(var(--toward), transparent calc(var(--hidden) + var(--fade) * 0.44), #000 calc(var(--hidden) + var(--fade) * 0.58), #000 calc(var(--hidden) + var(--fade) * 0.74), transparent calc(var(--hidden) + var(--fade) * 0.88));
+}
+
+.bottom-blur > :nth-child(3),
+.top-blur > :nth-child(3) {
+  backdrop-filter: blur(1px);
+  mask-image: linear-gradient(var(--toward), transparent calc(var(--hidden) + var(--fade) * 0.28), #000 calc(var(--hidden) + var(--fade) * 0.42), #000 calc(var(--hidden) + var(--fade) * 0.58), transparent calc(var(--hidden) + var(--fade) * 0.74));
+}
+
+.bottom-blur > :nth-child(4),
+.top-blur > :nth-child(4) {
+  backdrop-filter: blur(2px);
+  mask-image: linear-gradient(var(--toward), transparent calc(var(--hidden) + var(--fade) * 0.12), #000 calc(var(--hidden) + var(--fade) * 0.26), #000 calc(var(--hidden) + var(--fade) * 0.42), transparent calc(var(--hidden) + var(--fade) * 0.58));
+}
+
+.bottom-blur > :nth-child(5),
+.top-blur > :nth-child(5) {
+  backdrop-filter: blur(4px);
+  mask-image: linear-gradient(var(--toward), transparent calc(var(--hidden) + var(--fade) * 0), #000 calc(var(--hidden) + var(--fade) * 0.12), #000 calc(var(--hidden) + var(--fade) * 0.26), transparent calc(var(--hidden) + var(--fade) * 0.42));
+}
+
+.bottom-blur > :nth-child(6),
+.top-blur > :nth-child(6) {
+  backdrop-filter: blur(8px);
+  mask-image: linear-gradient(var(--toward), #000 calc(var(--hidden) + var(--fade) * 0), #000 calc(var(--hidden) + var(--fade) * 0.12), transparent calc(var(--hidden) + var(--fade) * 0.26));
+}
+
+.bottom-blur > :nth-child(7),
+.top-blur > :nth-child(7) {
+  backdrop-filter: blur(16px);
+  mask-image: linear-gradient(var(--toward), #000 calc(var(--hidden) + var(--fade) * 0), transparent calc(var(--hidden) + var(--fade) * 0.12));
+}
+
+:root[data-boot="parked"] :is(.bottom-blur, .top-blur),
+:root[data-boot="waking"] :is(.bottom-blur, .top-blur),
+:root[data-boot="speaking"] :is(.bottom-blur, .top-blur) {
+  opacity: 0;
+}
+
+.top-blur {
+  --hidden: env(safe-area-inset-top, 0px);
+  --toward: to bottom;
+  top: 0;
+  bottom: auto;
+}
 
 @media (max-width: 1200px) and (pointer: coarse) {
-  .bottom-blur {
-    --hidden: env(safe-area-inset-bottom, 0px);
-    --fade: 150px;
-    display: block;
-    position: fixed;
-    z-index: 19;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: calc(var(--hidden) + var(--fade));
-    pointer-events: none;
-    background-image: linear-gradient(to top,
-      var(--surface) 0,
-      color-mix(in srgb, var(--surface) 100%, transparent) calc(var(--hidden) + var(--fade) * 0),
-      color-mix(in srgb, var(--surface) 73.8%, transparent) calc(var(--hidden) + var(--fade) * 0.0542),
-      color-mix(in srgb, var(--surface) 54.1%, transparent) calc(var(--hidden) + var(--fade) * 0.1083),
-      color-mix(in srgb, var(--surface) 38.2%, transparent) calc(var(--hidden) + var(--fade) * 0.1625),
-      color-mix(in srgb, var(--surface) 27.8%, transparent) calc(var(--hidden) + var(--fade) * 0.2167),
-      color-mix(in srgb, var(--surface) 19.4%, transparent) calc(var(--hidden) + var(--fade) * 0.2708),
-      color-mix(in srgb, var(--surface) 12.6%, transparent) calc(var(--hidden) + var(--fade) * 0.325),
-      color-mix(in srgb, var(--surface) 7.5%, transparent) calc(var(--hidden) + var(--fade) * 0.3792),
-      color-mix(in srgb, var(--surface) 4.2%, transparent) calc(var(--hidden) + var(--fade) * 0.4333),
-      color-mix(in srgb, var(--surface) 2.1%, transparent) calc(var(--hidden) + var(--fade) * 0.4875),
-      color-mix(in srgb, var(--surface) 0.8%, transparent) calc(var(--hidden) + var(--fade) * 0.5417),
-      color-mix(in srgb, var(--surface) 0.2%, transparent) calc(var(--hidden) + var(--fade) * 0.5958),
-      color-mix(in srgb, var(--surface) 0%, transparent) calc(var(--hidden) + var(--fade) * 0.65));
-    transition: opacity 800ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
+  .bottom-blur { display: block; }
+}
 
-  .bottom-blur > * {
-    position: absolute;
-    inset: 0;
-  }
-
-  .bottom-blur > :nth-child(1) {
-    backdrop-filter: blur(0.25px);
-    mask-image: linear-gradient(to top, transparent calc(var(--hidden) + var(--fade) * 0.6), #000 calc(var(--hidden) + var(--fade) * 0.74), #000 calc(var(--hidden) + var(--fade) * 0.88), transparent calc(var(--hidden) + var(--fade) * 1));
-  }
-
-  .bottom-blur > :nth-child(2) {
-    backdrop-filter: blur(0.5px);
-    mask-image: linear-gradient(to top, transparent calc(var(--hidden) + var(--fade) * 0.44), #000 calc(var(--hidden) + var(--fade) * 0.58), #000 calc(var(--hidden) + var(--fade) * 0.74), transparent calc(var(--hidden) + var(--fade) * 0.88));
-  }
-
-  .bottom-blur > :nth-child(3) {
-    backdrop-filter: blur(1px);
-    mask-image: linear-gradient(to top, transparent calc(var(--hidden) + var(--fade) * 0.28), #000 calc(var(--hidden) + var(--fade) * 0.42), #000 calc(var(--hidden) + var(--fade) * 0.58), transparent calc(var(--hidden) + var(--fade) * 0.74));
-  }
-
-  .bottom-blur > :nth-child(4) {
-    backdrop-filter: blur(2px);
-    mask-image: linear-gradient(to top, transparent calc(var(--hidden) + var(--fade) * 0.12), #000 calc(var(--hidden) + var(--fade) * 0.26), #000 calc(var(--hidden) + var(--fade) * 0.42), transparent calc(var(--hidden) + var(--fade) * 0.58));
-  }
-
-  .bottom-blur > :nth-child(5) {
-    backdrop-filter: blur(4px);
-    mask-image: linear-gradient(to top, transparent calc(var(--hidden) + var(--fade) * 0), #000 calc(var(--hidden) + var(--fade) * 0.12), #000 calc(var(--hidden) + var(--fade) * 0.26), transparent calc(var(--hidden) + var(--fade) * 0.42));
-  }
-
-  .bottom-blur > :nth-child(6) {
-    backdrop-filter: blur(8px);
-    mask-image: linear-gradient(to top, #000 calc(var(--hidden) + var(--fade) * 0), #000 calc(var(--hidden) + var(--fade) * 0.12), transparent calc(var(--hidden) + var(--fade) * 0.26));
-  }
-
-  .bottom-blur > :nth-child(7) {
-    backdrop-filter: blur(16px);
-    mask-image: linear-gradient(to top, #000 calc(var(--hidden) + var(--fade) * 0), transparent calc(var(--hidden) + var(--fade) * 0.12));
-  }
-
-  :root[data-boot="parked"] .bottom-blur,
-  :root[data-boot="waking"] .bottom-blur,
-  :root[data-boot="speaking"] .bottom-blur {
-    opacity: 0;
-  }
+@media not ((max-width: 1200px) and (pointer: coarse)) {
+  .bottom-blur,
+  .top-blur { display: block; }
+  .cv-id { z-index: 21; }
 }
 
 /* One shared label for the whole bar. The window slides and resizes onto
@@ -1410,9 +1495,10 @@ a:focus-visible {
   body { background: #fff; }
   .social-bar,
   .bottom-blur,
+  .top-blur,
+  .link-glow,
+  .link-preview,
   .theme-toggle { display: none; }
-  .cv-intro::after,
-  .cv-entry::after { content: none; }
   .cv-intro,
   .cv-entry { color: #000; }
   .cv { padding: 48px; }

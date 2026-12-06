@@ -5,8 +5,6 @@ const canHoverFine = window.matchMedia("(hover: hover) and (pointer: fine)").mat
 const phoneQuery = window.matchMedia("(max-width: 1200px)");
 const root = document.documentElement;
 
-if (new URLSearchParams(location.search).get("optical") === "css") root.dataset.opticalDriver = "css";
-
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
 const toggle = document.querySelector(".theme-toggle");
@@ -91,7 +89,6 @@ const detentEl = document.querySelector(".dial-ruler__detent");
 let tickedEntryIdx = -1;
 
 let cachedDialY = 200;
-let cachedTickY = 180;
 let cachedLhPx = 27;
 let cachedRulerAlpha = 0.13;
 let cachedRulerRestAlpha = 0.07;
@@ -104,8 +101,6 @@ const entryCache = targets.map((el) => ({
   titleDocTop: 0,
   height: 0,
   prevSigned: null,
-  prevBright: -1,
-  prevAngle: -999,
 }));
 
 function measureLayout() {
@@ -127,9 +122,6 @@ function measureLayout() {
     const lr = lampEl.getBoundingClientRect();
     lampCx = lr.left + lr.width * 0.5;
     lampCy = lr.top + lr.height * 0.5;
-    cachedTickY = lampCy;
-  } else {
-    cachedTickY = cachedDialY - cachedLhPx + 10;
   }
 
   const isBooting = root.hasAttribute("data-boot");
@@ -153,12 +145,6 @@ document.fonts?.ready?.then(() => {
   measureLayout();
   window.dispatchEvent(new CustomEvent("cv:layout"));
 });
-
-// Module-level hover state. The ruler-hover module owns updates; the lamp's
-// updateFalloff reads it to add a tiny --bright floor on the hovered entry
-// (a hint of warmth on hover, never enough to compete with the dialed entry).
-const hovered = new WeakSet();
-const HOVER_BRIGHT_FLOOR = 0.18;
 
 function currentIndex() {
   const y = cachedDialY;
@@ -258,20 +244,10 @@ function initLamp() {
   const IDLE_MS = 140;
   const DETENT_DAMPING = 0.05;
   const VEL_SMOOTHING = 0.55;
-  const BRIGHT_RANGE_LH = 3;
 
   let prevDialedIdx = null;
   let ackedIdx = -1;
   let userEngaged = false;
-
-  // Sub-pixel docking error (fractional dial-y, rounded scroll offsets) counts
-  // as fully dialed so a docked entry always lands at exactly --bright: 1.
-  function brightFromDistance(d, range) {
-    if (d < 1) return 1;
-    if (d >= range) return 0;
-    const t = 1 - d / range;
-    return t * t;
-  }
 
   let lampIntensity = 0;
   let scrollBloom = 0;
@@ -339,8 +315,6 @@ function initLamp() {
     raf = 0;
     const scrollY = window.scrollY;
     const dial = cachedDialY;
-    const lampY = cachedTickY;
-    const brightRange = cachedLhPx * BRIGHT_RANGE_LH;
 
     let closestIdx = -1;
     let closestDist = Infinity;
@@ -388,50 +362,8 @@ function initLamp() {
       }
     }
 
-    const cssOpticalDriver =
-      root.dataset.opticalDriver === "css" &&
-      typeof CSS !== "undefined" &&
-      CSS.supports("animation-timeline: view()");
-
     for (let i = 0; i < entryCache.length; i++) {
-      const item = entryCache[i];
-      const el = item.el;
-      const d = Math.abs((item.titleDocTop - scrollY) - dial);
-
-      const isAcked = i === ackedIdx;
-      el.classList.toggle("is-acked", isAcked);
-      if (isAcked) el.classList.remove("is-lit-hold");
-
-      if (cssOpticalDriver) {
-        if (item.prevBright !== -1) {
-          item.prevBright = -1;
-          item.prevAngle = -999;
-          el.style.removeProperty("--bright");
-          el.style.removeProperty("--lit-angle");
-        }
-        continue;
-      }
-
-      const proximity = brightFromDistance(d, brightRange);
-      const pinned = el.classList.contains("is-lit-hold");
-      const hoverFloor = hovered.has(el) ? HOVER_BRIGHT_FLOOR : 0;
-      // Top-of-Page Clamp: when window.scrollY <= 0 (including iOS top
-      // rubber-band overscroll), clamp the first entry (#about) at --bright: 1.
-      const topClamp = (i === 0 && scrollY <= 0) ? 1 : 0;
-      const bright = pinned ? 1 : Math.max(proximity, hoverFloor, topClamp);
-
-      if (Math.abs(bright - item.prevBright) > 0.002) {
-        item.prevBright = bright;
-        el.style.setProperty("--bright", bright.toFixed(3));
-      }
-
-      const centreY = (item.docTop - scrollY) + item.height * 0.5;
-      const lampRel = Math.max(-1, Math.min(1, (centreY - lampY) / 350));
-      const angle = 90 + lampRel * 45;
-      if (Math.abs(angle - item.prevAngle) > 0.2) {
-        item.prevAngle = angle;
-        el.style.setProperty("--lit-angle", `${angle.toFixed(1)}deg`);
-      }
+      entryCache[i].el.classList.toggle("is-acked", i === ackedIdx);
     }
 
     const lampTarget = Math.max(scrollBloom, cursorBloom);
@@ -558,7 +490,6 @@ function initLamp() {
     });
   }
 
-  window.addEventListener("cv:hoverchange", schedule);
   window.addEventListener("cv:layout", schedule);
 
   updateFalloff();
@@ -711,12 +642,11 @@ if (!reduced && root.hasAttribute("data-boot")) {
     const scrollTarget = Math.max(0, firstItem.titleDocTop - cachedDialY);
     if (scrollTarget !== window.scrollY) window.scrollTo(0, scrollTarget);
   }
-  // The lamp is not wired up until the boot ends, so light the intro now
-  // or its words appear dimmed and only brighten at the end.
+  // The lamp is not wired up until the boot ends, so mark the intro as the
+  // dialed entry now.
   if (firstItem) {
     tickedEntryIdx = 0;
     firstItem.el.classList.add("is-acked");
-    firstItem.el.style.setProperty("--bright", "1");
   }
 
   // Gives each visible identity line its moment, top to bottom, the same
@@ -833,60 +763,14 @@ if (!reduced && root.hasAttribute("data-boot")) {
   syncSocialDock();
 }
 
-// Hover warmth — a mouse resting on an undialed entry lifts it to
-// HOVER_BRIGHT_FLOOR. No outline or frame: the text itself warms.
-function initHoverWarmth() {
-  if (!canHoverFine) return;
-  let hoveredIdx = -1;
-
-  function setHovered(idx) {
-    if (idx === hoveredIdx) return;
-    if (hoveredIdx !== -1) hovered.delete(entryCache[hoveredIdx].el);
-    hoveredIdx = idx;
-    if (idx !== -1) hovered.add(entryCache[idx].el);
-    window.dispatchEvent(new CustomEvent("cv:hoverchange"));
-  }
-
-  entryCache.forEach((item, idx) => {
-    item.el.addEventListener("pointerenter", (e) => {
-      if (e.pointerType !== "mouse") return;
-      setHovered(idx);
-    });
-    item.el.addEventListener("pointerleave", (e) => {
-      if (e.pointerType !== "mouse") return;
-      if (e.relatedTarget?.closest?.(".cv-intro, .cv-entry")) return;
-      setHovered(-1);
-    });
-  });
-
-  window.addEventListener("scroll", () => {
-    if (hoveredIdx !== -1) setHovered(-1);
-  }, { passive: true });
-}
-
-initHoverWarmth();
-
 // Click-to-dial
-{
-  const HOLD_TIMEOUT_MS = 1500;
-  let holdTimer = 0;
-
-  entryCache.forEach((item, i) => {
-    item.el.addEventListener("click", (e) => {
-      if (e.target.closest("a")) return;
-      if (item.el.classList.contains("is-acked")) return;
-
-      clearTimeout(holdTimer);
-      entryCache.forEach((x) => x.el.classList.remove("is-lit-hold"));
-      item.el.classList.add("is-lit-hold");
-      scrollToIndex(i);
-      holdTimer = setTimeout(
-        () => item.el.classList.remove("is-lit-hold"),
-        HOLD_TIMEOUT_MS
-      );
-    });
+entryCache.forEach((item, i) => {
+  item.el.addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
+    if (item.el.classList.contains("is-acked")) return;
+    scrollToIndex(i);
   });
-}
+});
 
 if (!reduced) {
   const track = [...document.querySelectorAll(".dial-ruler__track")];
