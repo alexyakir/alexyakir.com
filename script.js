@@ -37,8 +37,7 @@ const BREATH_MS = 180;
 
 // The intro reads itself out, one whole word at a time at speaking pace,
 // with a breath after punctuation. Each word gets its moment as --word-at,
-// counted from the start of the speaking phase. Runs after the years are
-// filled in, so the number is one of the words. Returns how long it takes.
+// counted from the start of the speaking phase. Returns how long it takes.
 const introSpokenMs = (() => {
   const text = document.querySelector(".cv-intro__text");
   if (!text || matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;

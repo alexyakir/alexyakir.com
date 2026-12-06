@@ -397,6 +397,11 @@ html {
 .cv-intro__text { color: color-mix(in srgb, var(--text-lit) 85%, transparent); }
 .cv-entry__beat { display: block; text-wrap: balance; }
 
+/* A phrase that reads as one idea never splits across lines. Links are
+   short, so each keeps to one line and one tile. */
+.keep-together,
+.cv-entry__body a { white-space: nowrap; }
+
 #path .cv-entry__body { width: 100%; }
 .cv-entry__body + .cv-entry__body { margin-block-start: var(--lamp-gap); }
 
