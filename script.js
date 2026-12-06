@@ -667,268 +667,6 @@ function syncSocialDock() {
 
 syncSocialDock();
 
-// The phone portrait scatter. The avatar rests on screen as it was drawn.
-// Now and then its white pixels burst outward and snap back into place,
-// and the name and title lean right to give them room. On load the same
-// thing plays in reverse: the pixels gather into the face.
-// The pixels move on the drawing's own 100 by 100 grid, one grid pixel at a
-// time, so they stay crisp pixel art in flight. That grid (wider than the
-// avatar, so pixels can fly past its edge) is then scaled up to the canvas
-// the same way the browser scales the picture. At rest the two match, and
-// the picture fades only in the first sliver of the burst and the last
-// sliver of the landing, so the swap cannot be seen. Without WebGL, or with reduced motion, the picture stays.
-let portraitReady = Promise.resolve(null);
-
-if (!reduced) {
-  const ART_GRID = 100;
-  const CANVAS_OVER_AVATAR = 2.2;
-  const FLIGHT_GRID = Math.round(ART_GRID * CANVAS_OVER_AVATAR);
-  const FLIGHT_MARGIN = (FLIGHT_GRID - ART_GRID) / 2;
-  const SWAP_WITHIN = 0.15;
-  const POINT_FLOATS = 5;
-  const TEXT_LEAN_PX = 20;
-  const FLY_OUT = { duration: 0.24, ease: [0.16, 1, 0.3, 1] };
-  const SNAP_BACK = { duration: 0.42, ease: [0.83, 0, 0.17, 1] };
-  const GATHER = { duration: 0.7, ease: [0.83, 0, 0.17, 1] };
-  const REST_MIN_MS = 3500;
-  const REST_RANDOM_MS = 6000;
-  const FIRST_REST_MS = 2500;
-
-  // Each pixel flies out from the face's middle, farther the farther out it
-  // sits, with its own random reach and a little sideways drift, and lands
-  // on a whole grid pixel.
-  const PIXEL_VERTEX = `
-    attribute vec2 home;
-    attribute vec2 drift;
-    attribute float shade;
-    uniform float uAmount;
-    varying float vShade;
-    void main() {
-      vShade = shade;
-      vec2 fromMiddle = home - vec2(0.5);
-      vec2 flown = home + (fromMiddle * 0.8 + drift) * uAmount;
-      vec2 onGrid = floor(${FLIGHT_MARGIN.toFixed(1)} + flown * ${ART_GRID.toFixed(1)}) + 0.5;
-      vec2 clip = onGrid / ${FLIGHT_GRID.toFixed(1)} * 2.0 - 1.0;
-      gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
-      gl_PointSize = 1.0;
-    }
-  `;
-  const PIXEL_FRAGMENT = `
-    precision mediump float;
-    varying float vShade;
-    void main() { gl_FragColor = vec4(vec3(vShade), 1.0); }
-  `;
-  const SCALE_VERTEX = `
-    attribute vec2 corner;
-    varying vec2 uv;
-    void main() {
-      uv = corner * 0.5 + 0.5;
-      gl_Position = vec4(corner, 0.0, 1.0);
-    }
-  `;
-  // Near home the grid is scaled smoothly, like the picture; in flight
-  // each pixel is a sharp square.
-  const SCALE_FRAGMENT = `
-    precision mediump float;
-    uniform sampler2D uFlight;
-    uniform float uAmount;
-    varying vec2 uv;
-    void main() {
-      vec4 smoothed = texture2D(uFlight, uv);
-      vec2 cell = (floor(uv * ${FLIGHT_GRID.toFixed(1)}) + 0.5) / ${FLIGHT_GRID.toFixed(1)};
-      vec4 sharpened = texture2D(uFlight, cell);
-      gl_FragColor = mix(smoothed, sharpened, smoothstep(0.1, 0.4, uAmount));
-    }
-  `;
-
-  const picture = document.querySelector(".cv-id__avatar");
-  const toggle = picture?.closest(".theme-toggle");
-  const identity = picture?.closest(".cv-id");
-
-  // Reads the drawing at the middle of each of its own pixels.
-  function litPixelsOf(image) {
-    const size = image.naturalWidth;
-    const reader = document.createElement("canvas");
-    reader.width = reader.height = size;
-    const context = reader.getContext("2d", { willReadFrequently: true });
-    context.drawImage(image, 0, 0);
-    const { data } = context.getImageData(0, 0, size, size);
-    const middleOf = (cell) => Math.floor((cell + 0.5) * size / ART_GRID);
-    const points = [];
-    for (let y = 0; y < ART_GRID; y++) {
-      for (let x = 0; x < ART_GRID; x++) {
-        const shade = data[(middleOf(y) * size + middleOf(x)) * 4];
-        if (shade < 128) continue;
-        const angle = Math.random() * Math.PI * 2;
-        const reach = 0.04 + Math.random() * 0.22;
-        points.push(
-          (x + 0.5) / ART_GRID, (y + 0.5) / ART_GRID,
-          Math.cos(angle) * reach, Math.sin(angle) * reach,
-          shade / 255,
-        );
-      }
-    }
-    return new Float32Array(points);
-  }
-
-  async function startPortraitScatter() {
-    if (!picture || !toggle || !identity || !phoneLayout()) return null;
-    await picture.decode().catch(() => {});
-    if (!picture.naturalWidth) return null;
-
-    const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl", { antialias: false, alpha: true });
-    if (!gl) return null;
-
-    const compile = (type, source) => {
-      const shader = gl.createShader(type);
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      return shader;
-    };
-    const link = (vertex, fragment) => {
-      const program = gl.createProgram();
-      gl.attachShader(program, compile(gl.VERTEX_SHADER, vertex));
-      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragment));
-      gl.linkProgram(program);
-      return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
-    };
-    const pixelProgram = link(PIXEL_VERTEX, PIXEL_FRAGMENT);
-    const scaleProgram = link(SCALE_VERTEX, SCALE_FRAGMENT);
-    if (!pixelProgram || !scaleProgram) return null;
-
-    const points = litPixelsOf(picture);
-    const pointCount = points.length / POINT_FLOATS;
-    const pointBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, pointBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
-    const cornerBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-
-    const home = gl.getAttribLocation(pixelProgram, "home");
-    const drift = gl.getAttribLocation(pixelProgram, "drift");
-    const shade = gl.getAttribLocation(pixelProgram, "shade");
-    const corner = gl.getAttribLocation(scaleProgram, "corner");
-    const uAmount = gl.getUniformLocation(pixelProgram, "uAmount");
-    const uScaleAmount = gl.getUniformLocation(scaleProgram, "uAmount");
-
-    // The flight grid lives in a small texture the size of the grid.
-    const flightTexture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, flightTexture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, FLIGHT_GRID, FLIGHT_GRID, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    const flightGrid = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, flightGrid);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, flightTexture, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-    canvas.className = "cv-id__scatter";
-    canvas.setAttribute("aria-hidden", "true");
-
-    let visible = false;
-    let restTimer = 0;
-    let busy = false;
-
-    function fitToBox() {
-      const scale = window.devicePixelRatio || 1;
-      const box = canvas.getBoundingClientRect();
-      const width = Math.max(1, Math.round(box.width * scale));
-      const height = Math.max(1, Math.round(box.height * scale));
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-      }
-    }
-
-    // One number says how far apart the face is: 0 is the drawing, 1 is
-    // fully scattered. Everything follows it: the squares, the picture
-    // underneath and the lean of the name and title.
-    function scatterTo(amount) {
-      gl.clearColor(0, 0, 0, 0);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      if (amount > 0) {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, flightGrid);
-        gl.viewport(0, 0, FLIGHT_GRID, FLIGHT_GRID);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.useProgram(pixelProgram);
-        gl.bindBuffer(gl.ARRAY_BUFFER, pointBuffer);
-        const stride = POINT_FLOATS * 4;
-        gl.enableVertexAttribArray(home);
-        gl.enableVertexAttribArray(drift);
-        gl.enableVertexAttribArray(shade);
-        gl.vertexAttribPointer(home, 2, gl.FLOAT, false, stride, 0);
-        gl.vertexAttribPointer(drift, 2, gl.FLOAT, false, stride, 8);
-        gl.vertexAttribPointer(shade, 1, gl.FLOAT, false, stride, 16);
-        gl.uniform1f(uAmount, amount);
-        gl.drawArrays(gl.POINTS, 0, pointCount);
-        gl.disableVertexAttribArray(home);
-        gl.disableVertexAttribArray(drift);
-        gl.disableVertexAttribArray(shade);
-
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.useProgram(scaleProgram);
-        gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer);
-        gl.enableVertexAttribArray(corner);
-        gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-        gl.uniform1f(uScaleAmount, amount);
-        gl.bindTexture(gl.TEXTURE_2D, flightTexture);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        gl.disableVertexAttribArray(corner);
-      }
-      const swapped = Math.min(1, amount / SWAP_WITHIN);
-      picture.style.opacity = amount > 0 ? String(1 - swapped) : "";
-      identity.style.setProperty("--scatter-lean", `${(amount * TEXT_LEAN_PX).toFixed(2)}px`);
-    }
-
-    function restThenBurst(ms) {
-      clearTimeout(restTimer);
-      restTimer = setTimeout(burst, ms);
-    }
-
-    async function burst() {
-      const quiet = visible && !document.hidden && !root.hasAttribute("data-boot");
-      if (!quiet || busy) return restThenBurst(1000);
-      busy = true;
-      await animate(0, 1, { ...FLY_OUT, onUpdate: scatterTo });
-      await animate(1, 0, { ...SNAP_BACK, onUpdate: scatterTo });
-      scatterTo(0);
-      busy = false;
-      restThenBurst(REST_MIN_MS + Math.random() * REST_RANDOM_MS);
-    }
-
-    async function gather() {
-      busy = true;
-      scatterTo(1);
-      await animate(1, 0, { ...GATHER, onUpdate: scatterTo });
-      scatterTo(0);
-      busy = false;
-    }
-
-    canvas.addEventListener("webglcontextlost", (event) => {
-      event.preventDefault();
-      clearTimeout(restTimer);
-      picture.style.opacity = "";
-      identity.style.removeProperty("--scatter-lean");
-      canvas.remove();
-    });
-
-    picture.after(canvas);
-    fitToBox();
-    new ResizeObserver(fitToBox).observe(canvas);
-    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(canvas);
-    restThenBurst(FIRST_REST_MS);
-    return { gather };
-  }
-
-  portraitReady = startPortraitScatter().catch(() => null);
-}
 
 // Boot machine. The one place that knows which phase the opening is in.
 // It writes the phase to data-boot and CSS only paints what each phase
@@ -946,7 +684,6 @@ if (!reduced && root.hasAttribute("data-boot")) {
   const PAUSE_BETWEEN_PHASES_MS = 150;
   const LOGOS_BEFORE_SETTLING_MS = 300;
   const BOOT_SAFETY_MS = 6000;
-  const PORTRAIT_WAIT_MS = 400;
 
   const phoneBoot = phoneLayout();
   const firstItem = entryCache[0];
@@ -1024,6 +761,15 @@ if (!reduced && root.hasAttribute("data-boot")) {
 
   function showLogos() {
     play(".cv-clients", arrival.keyframes, { duration: arrival.duration, ease });
+    riseSocialBar();
+  }
+
+  // The bar is parked below the screen by CSS; it rises from there.
+  function riseSocialBar() {
+    const bar = document.querySelector(".social-bar");
+    if (!bar) return;
+    const parkedBelow = new DOMMatrix(getComputedStyle(bar).transform).m42;
+    play(bar, { y: [parkedBelow, 0] }, { duration: 0.8, ease });
   }
 
   function settle() {
@@ -1057,20 +803,10 @@ if (!reduced && root.hasAttribute("data-boot")) {
     syncSocialDock();
   }
 
-  // On the phone the portrait gathers itself from scattered pixels while
-  // the name and title speak in. If it is not ready in time, the picture
-  // simply appears with the others.
-  async function gatherPortrait() {
-    if (!phoneBoot) return;
-    const portrait = await Promise.race([portraitReady, wait(PORTRAIT_WAIT_MS).then(() => null)]);
-    if (portrait && !finished) await portrait.gather();
-  }
-
   async function runBoot() {
     const identitySpokenMs = cueIdentity();
-    const gathering = gatherPortrait();
     enterPhase("waking");
-    await Promise.all([wait(identitySpokenMs + PAUSE_BETWEEN_PHASES_MS), gathering]);
+    await wait(identitySpokenMs + PAUSE_BETWEEN_PHASES_MS);
 
     if (!enterPhase("speaking")) return;
     plugIn();
@@ -1219,12 +955,12 @@ if (!reduced) {
   let forgetTimer = 0;
 
   function place(index, travel) {
-    const linkBox = links[index].getBoundingClientRect();
+    const iconBox = links[index].querySelector(".social-bar__icon").getBoundingClientRect();
     const barBox = bar.getBoundingClientRect();
     const width = Math.ceil(labels[index].getBoundingClientRect().width);
     let shift = 0;
     for (let j = 0; j < index; j++) shift -= labels[j].offsetWidth;
-    const center = linkBox.left + linkBox.width / 2 - barBox.left;
+    const center = iconBox.left + iconBox.width / 2 - barBox.left;
     const x = Math.round(center - width / 2);
 
     if (!travel) tip.classList.add("is-instant");
