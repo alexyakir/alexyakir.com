@@ -28,14 +28,6 @@ if (toggle) {
   });
 }
 
-// Years of experience — counted inclusively from the first year of practice
-// (2013 → 14 in 2026), so the intro never goes stale. The number in the markup
-// is the no-JS fallback; this overwrites it from the visitor's clock at runtime.
-const yearsSince = (start) => new Date().getFullYear() - start + 1;
-for (const el of document.querySelectorAll("[data-years-since]")) {
-  el.textContent = String(yearsSince(Number(el.dataset.yearsSince)));
-}
-
 // The boot plays like the site being plugged in: the identity links speak
 // in, then the small tick lights up, and that is the cue for the intro to
 // read itself out. Only once it has finished do the other entries come in.
