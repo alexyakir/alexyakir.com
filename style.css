@@ -32,7 +32,8 @@
   --surface:     #ffffff;
   --surface-end: #ffffff;
 
-  --ruler-alpha: 0.08;
+  --ruler-alpha: 0.13;
+  --ruler-rest-alpha: 0.07;
 
   --ink-lit:     #1e40af;
   --ink-fade:    color-mix(in srgb, var(--ink-soft) 70%, var(--surface));
@@ -86,7 +87,8 @@
   --surface:     #0a0a0a;
   --surface-end: #0a0a0a;
 
-  --ruler-alpha: 0.14;
+  --ruler-alpha: 0.24;
+  --ruler-rest-alpha: 0.12;
 
   --ink-lit:      #ffffff;
   /* Trailing color of the lit sweep. Pulled brighter than rest --ink-soft
@@ -273,7 +275,8 @@ html {
    only exists beside the narrow orb. */
 .cv-id__copy { display: contents; }
 .cv-id__tagline { display: none; }
-.cv-id__avatar { display: none; }
+.cv-id__avatar,
+.cv-id__scatter { display: none; }
 
 .cv-id__short { display: none; }
 
@@ -428,6 +431,7 @@ html {
 .cv-entry__body,
 .cv-intro__text { color: color-mix(in srgb, var(--text-lit) 85%, transparent); }
 .cv-entry__beat { display: block; text-wrap: balance; }
+
 #path .cv-entry__body { width: 100%; }
 .cv-entry__body + .cv-entry__body { margin-block-start: var(--lamp-gap); }
 
@@ -594,9 +598,20 @@ a:focus-visible {
      keyword `ease` is ease-in-out and accelerates at the end, which reads
      as heavy on a state change. */
   transition:
+    opacity    260ms cubic-bezier(0.32, 0.72, 0, 1),
     background 220ms cubic-bezier(0.32, 0.72, 0, 1),
     box-shadow 240ms cubic-bezier(0.32, 0.72, 0, 1),
     transform  120ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* On the wide page the lamp rests out of sight. It comes on while the page
+   moves (script.js sets data-scrolling), and under a pointer or keyboard
+   focus, since it is also the theme switch. */
+@media (min-width: 1201px) and (prefers-reduced-motion: no-preference) {
+  .theme-toggle__lamp { opacity: 0; }
+  :root[data-scrolling] .theme-toggle__lamp,
+  .theme-toggle:hover .theme-toggle__lamp,
+  .theme-toggle:focus-visible .theme-toggle__lamp { opacity: 1; }
 }
 
 .theme-toggle:hover .theme-toggle__lamp {
@@ -654,7 +669,7 @@ a:focus-visible {
   right: 0;
   top: calc(var(--tick-y) - 5000px);
   height: 10000px;
-  opacity: 0;
+  opacity: var(--ruler-rest-alpha);
   will-change: opacity;
   background-image: repeating-linear-gradient(
     to bottom,
@@ -689,33 +704,42 @@ a:focus-visible {
   pointer-events: none;
 }
 
-/* Boot start poses. CSS parks each region off its rest line so first paint is
-   stable; motion.dev drives the sequenced intro in script.js and clears
-   data-boot when it's done. Short distances (12–16px) keep motion reading as
-   "settling in," not flying across the screen. */
-:root[data-boot="scroll"] .theme-toggle__lamp { opacity: 0; }
+/* Boot. The boot machine in script.js sets data-boot to the phase it is
+   in (parked, waking, speaking, settling) and removes it when ready. These
+   rules only paint each phase; motion.dev moves the rest in. */
+:root[data-boot] .theme-toggle__lamp { opacity: 0; }
 
-:root[data-boot="scroll"] .cv-id__line {
-  opacity: 0;
-  transform: translateX(-12px);
-  will-change: opacity, transform;
+/* Nothing scrolls until the intro is done. */
+:root[data-boot]:not([data-boot="settling"]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 
-:root[data-boot="scroll"] .cv-intro,
-:root[data-boot="scroll"] .cv-entry {
+/* Words arrive whole, one at a time at speaking pace, no fade or slide.
+   Each one's moment is --word-at, set in script.js. The identity links
+   speak while waking, the intro while speaking. */
+@keyframes word-in { from { opacity: 0; } }
+:root[data-boot="waking"] :is(.cv-id__avatar, .cv-id__line, .cv-id__tagline),
+:root[data-boot="speaking"] .cv-intro__word {
+  animation: word-in 0s both;
+  animation-delay: var(--word-at);
+}
+:root[data-boot="parked"] :is(.cv-id__avatar, .cv-id__line, .cv-id__tagline),
+:root:is([data-boot="parked"], [data-boot="waking"]) :is(.cv-intro__word, .dial-ruler__track) {
+  opacity: 0;
+}
+
+/* The logos and entries are parked off their rest line, and come in
+   gently. Short distances (12–16px) read as settling in. */
+:root[data-boot] :is(.cv-clients, .cv-entry) {
   opacity: 0;
   transform: translateY(16px);
   will-change: opacity, transform;
 }
 
-:root[data-boot="scroll"] .cv-intro {
-  filter: blur(4px);
-  will-change: opacity, transform, filter;
-}
-
 /* While booting, force instant snap so the browser's initial dial-alignment
    lands at t=0 instead of smooth-snapping into place after the sequence. */
-:root[data-boot="scroll"] {
+:root[data-boot] {
   scroll-behavior: auto;
 }
 
@@ -724,7 +748,7 @@ a:focus-visible {
    it uses the body. */
 @media (max-width: 1200px) {
   :root {
-    --base-fs: 16px;
+    --base-fs: 17px;
     --room-below-for-media: 320px;
   }
 
@@ -749,11 +773,15 @@ a:focus-visible {
     padding-top: 3.25rem;
   }
 
+  /* The two lines sit a little tighter than running text, drawn in
+     toward the middle of the portrait. */
   .cv-id__copy {
     display: flex;
     flex-direction: column;
     justify-content: center;
     min-width: 0;
+    --id-lh: 1.3;
+    transform: translateX(var(--scatter-lean, 0px));
   }
 
   /* Smaller than the two lines. The row is still a flex pair:
@@ -778,10 +806,28 @@ a:focus-visible {
     border-radius: 50%;
   }
 
-  .theme-toggle { border-radius: 50%; }
+  /* Larger than the avatar (by CANVAS_OVER_AVATAR in script.js) so the
+     scattered pixels can fly past the circle. */
+  .cv-id__scatter {
+    display: block;
+    position: absolute;
+    inset: -60%;
+    width: 220%;
+    height: 220%;
+    pointer-events: none;
+  }
+
+  /* The avatar's own field color, so the circle stays when the picture
+     fades out under the scattered pixels. */
+  .theme-toggle { border-radius: 50%; background: #000; }
+  :root[data-theme="light"] .theme-toggle { background: #fff; }
 
   /* Emil Kowalski: a shadow stands in for the border. The ring is the
-     hairline, the other two layers are the lift. Dark mode has no edge. */
+     hairline, the other two layers are the lift. Dark mode gets only a
+     faint light ring, so the black portrait keeps its edge. */
+  :root[data-theme="dark"] .theme-toggle {
+    box-shadow: 0px 0px 0px 1px rgba(255, 255, 255, 0.1);
+  }
   :root[data-theme="light"] .theme-toggle {
     box-shadow:
       0px 0px 0px 1px rgba(0, 0, 0, 0.06),
@@ -791,11 +837,9 @@ a:focus-visible {
 
   /* This portrait is black with white pixels. Invert it on the light
      page so the face stays dark and the field matches the paper. */
-  :root[data-theme="light"] .cv-id__avatar { filter: invert(1); }
+  :root[data-theme="light"] :is(.cv-id__avatar, .cv-id__scatter) { filter: invert(1); }
 
-  :root[data-boot="scroll"] .cv-id__avatar { opacity: 0; }
-
-  .theme-toggle:active .cv-id__avatar { transform: scale(0.96); }
+  .theme-toggle:active :is(.cv-id__avatar, .cv-id__scatter) { transform: scale(0.96); }
 
   .theme-toggle::before {
     left: 50%;
@@ -859,8 +903,9 @@ a:focus-visible {
 
   .theme-toggle:active .theme-toggle__lamp { transform: scale(0.96); }
 
-  /* Ticks only. Glued to the viewport's left edge. The track stays at
-     opacity 0 until scroll, which is what makes them appear while moving. */
+
+  /* Ticks only. Glued to the viewport's left edge. They rest dim and
+     brighten while the page moves. */
   .dial-ruler {
     position: fixed;
     top: 0;
@@ -873,9 +918,9 @@ a:focus-visible {
   .cv-id__name {
     padding-top: 0;
     margin: 0;
-    /* Same size and weight as "Projects and experience". */
+    /* Same size and weight as the entry titles. */
     font-size: inherit;
-    line-height: var(--base-lh);
+    line-height: var(--id-lh);
     font-weight: 800;
     color: var(--text-lit);
     text-shadow: none;
@@ -887,14 +932,9 @@ a:focus-visible {
     margin: 0;
     /* Same size and weight as the paragraph under that heading. */
     font-size: inherit;
-    line-height: inherit;
+    line-height: var(--id-lh);
     font-weight: 300;
     color: var(--text-lit);
-  }
-
-  :root[data-boot="scroll"] .cv-id__tagline {
-    opacity: 0;
-    transform: translateX(-12px);
   }
 
   .cv-id__full  { display: inline; }
@@ -927,22 +967,13 @@ a:focus-visible {
   .cv-entry::after { opacity: 0; }
 
   .cv-clients {
-    --logo-scale: 0.89;
-    margin-block-start: 24px;
+    --logo-scale: 0.944;
+    margin-block-start: var(--lamp-gap);
   }
 
   .social-home { display: none; }
 
-  :root[data-boot="scroll"] .cv-intro {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
-
-  :root[data-boot="scroll"] .cv-intro .cv-entry__head,
-  :root[data-boot="scroll"] .cv-intro__text,
-  :root[data-boot="scroll"] .cv-clients,
-  :root[data-boot="scroll"] .cv-entry {
+  :root[data-boot] :is(.cv-clients, .cv-entry) {
     opacity: 0;
     transform: translateX(-12px);
     filter: none;

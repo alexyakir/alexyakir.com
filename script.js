@@ -23,7 +23,9 @@ if (toggle) {
     try { localStorage.setItem("theme", next); } catch (e) {}
     syncPressed();
     const alphaPx = parseFloat(getComputedStyle(root).getPropertyValue("--ruler-alpha"));
-    cachedRulerAlpha = Number.isFinite(alphaPx) ? alphaPx : (next === "dark" ? 0.14 : 0.08);
+    cachedRulerAlpha = Number.isFinite(alphaPx) ? alphaPx : (next === "dark" ? 0.24 : 0.13);
+    const restPx = parseFloat(getComputedStyle(root).getPropertyValue("--ruler-rest-alpha"));
+    cachedRulerRestAlpha = Number.isFinite(restPx) ? restPx : (next === "dark" ? 0.12 : 0.07);
     syncEntryVideos();
   });
 }
@@ -36,6 +38,44 @@ for (const el of document.querySelectorAll("[data-years-since]")) {
   el.textContent = String(yearsSince(Number(el.dataset.yearsSince)));
 }
 
+// The boot plays like the site being plugged in: the identity links speak
+// in, then the small tick lights up, and that is the cue for the intro to
+// read itself out. Only once it has finished do the other entries come in.
+const WORD_LEAD_MS = 150;
+const WORD_STEP_MS = 60;
+const BREATH_MS = 180;
+
+// The intro reads itself out, one whole word at a time at speaking pace,
+// with a breath after punctuation. Each word gets its moment as --word-at,
+// counted from the start of the speaking phase. Runs after the years are
+// filled in, so the number is one of the words. Returns how long it takes.
+const introSpokenMs = (() => {
+  const text = document.querySelector(".cv-intro__text");
+  if (!text || matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
+  let at = WORD_LEAD_MS;
+  let lastWordAt = at;
+  const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    const pieces = node.textContent.split(/(\s+)/);
+    const fragment = document.createDocumentFragment();
+    for (const piece of pieces) {
+      if (!piece) continue;
+      if (/^\s+$/.test(piece)) { fragment.append(piece); continue; }
+      const word = document.createElement("span");
+      word.className = "cv-intro__word";
+      word.textContent = piece;
+      word.style.setProperty("--word-at", `${at}ms`);
+      fragment.append(word);
+      lastWordAt = at;
+      at += WORD_STEP_MS + (/[,.:;]$/.test(piece) ? BREATH_MS : 0);
+    }
+    node.replaceWith(fragment);
+  }
+  return lastWordAt;
+})();
+
 // ── Unified Zero-Thrash Geometry Cache ────────────────────────────────────
 // All DOM geometry (dialY, line-height, lamp coords, and each entry's
 // document-relative top and height) is measured ONLY inside measureLayout()
@@ -44,11 +84,17 @@ for (const el of document.querySelectorAll("[data-years-since]")) {
 const targets = [...document.querySelectorAll(".cv-intro, .cv-entry")];
 const lampEl = document.querySelector(".theme-toggle__lamp");
 const detentEl = document.querySelector(".dial-ruler__detent");
+// The small tick says one thing: a new entry has landed on the dial. It
+// stays quiet when the same entry lands again (a bounce, a snap back), so
+// this remembers which entry it last ticked for. The boot ticks for the
+// intro when the site is plugged in.
+let tickedEntryIdx = -1;
 
 let cachedDialY = 200;
 let cachedTickY = 180;
 let cachedLhPx = 27;
-let cachedRulerAlpha = 0.08;
+let cachedRulerAlpha = 0.13;
+let cachedRulerRestAlpha = 0.07;
 let lampCx = 0;
 let lampCy = 0;
 
@@ -68,7 +114,10 @@ function measureLayout() {
   const dialPx = targets[0] ? parseFloat(getComputedStyle(targets[0]).scrollMarginTop) : NaN;
   cachedDialY = Number.isFinite(dialPx) && dialPx > 0 ? dialPx : window.innerHeight * 0.42;
   const alphaPx = parseFloat(rootStyle.getPropertyValue("--ruler-alpha"));
-  cachedRulerAlpha = Number.isFinite(alphaPx) ? alphaPx : 0.08;
+  cachedRulerAlpha = Number.isFinite(alphaPx) ? alphaPx : 0.13;
+  const restAlpha = parseFloat(rootStyle.getPropertyValue("--ruler-rest-alpha"));
+  cachedRulerRestAlpha = Number.isFinite(restAlpha) ? restAlpha : 0.07;
+
 
   if (targets[0]) {
     cachedLhPx = parseFloat(getComputedStyle(targets[0]).lineHeight) || 27;
@@ -83,7 +132,7 @@ function measureLayout() {
     cachedTickY = cachedDialY - cachedLhPx + 10;
   }
 
-  const isBooting = root.getAttribute("data-boot") === "scroll";
+  const isBooting = root.hasAttribute("data-boot");
   // Phone boot slides sideways. The 16px correction is for the wide page's
   // vertical rise, and would lift every measurement on the phone.
   const bootOffset = isBooting && !phoneLayout() ? 16 : 0;
@@ -91,7 +140,9 @@ function measureLayout() {
   for (let i = 0; i < entryCache.length; i++) {
     const item = entryCache[i];
     const r = item.el.getBoundingClientRect();
-    item.docTop = r.top + scrollY - bootOffset;
+    // The intro has no boot rise; it reads itself in place.
+    const rise = item.el.classList.contains("cv-intro") ? 0 : bootOffset;
+    item.docTop = r.top + scrollY - rise;
     item.titleDocTop = item.docTop;
     item.height = r.height;
   }
@@ -262,6 +313,13 @@ function initLamp() {
     }, IDLE_MS);
   }
 
+  // Ticks only when the entry on the dial is a new one.
+  function tickFor(idx) {
+    if (idx === tickedEntryIdx || phoneLayout()) return;
+    tickedEntryIdx = idx;
+    detentPulse();
+  }
+
   function detent() {
     if (canVibrate) navigator.vibrate(3);
     velEMA *= DETENT_DAMPING;
@@ -314,10 +372,8 @@ function initLamp() {
 
     if (dialedIdx !== prevDialedIdx) {
       if (prevDialedIdx !== null && dialedIdx !== -1) {
-        if (!phoneLayout()) {
-          detent();
-          detentPulse();
-        }
+        if (!phoneLayout() && dialedIdx !== tickedEntryIdx) detent();
+        tickFor(dialedIdx);
         ackedIdx = dialedIdx;
       }
       prevDialedIdx = dialedIdx;
@@ -327,7 +383,7 @@ function initLamp() {
     if (dialedIdx !== ackedIdx) {
       if (dialedIdx === -1) ackedIdx = -1;
       else if (velEMA === 0) {
-        if (!phoneLayout()) detentPulse();
+        tickFor(dialedIdx);
         ackedIdx = dialedIdx;
       }
     }
@@ -611,84 +667,380 @@ function syncSocialDock() {
 
 syncSocialDock();
 
-// Boot sequence
-if (!reduced && root.getAttribute("data-boot") === "scroll") {
-  let cleaned = false;
+// The phone portrait scatter. The avatar rests on screen as it was drawn.
+// Now and then its white pixels burst outward and snap back into place,
+// and the name and title lean right to give them room. On load the same
+// thing plays in reverse: the pixels gather into the face.
+// The pixels move on the drawing's own 100 by 100 grid, one grid pixel at a
+// time, so they stay crisp pixel art in flight. That grid (wider than the
+// avatar, so pixels can fly past its edge) is then scaled up to the canvas
+// the same way the browser scales the picture. At rest the two match, and
+// the picture fades only in the first sliver of the burst and the last
+// sliver of the landing, so the swap cannot be seen. Without WebGL, or with reduced motion, the picture stays.
+let portraitReady = Promise.resolve(null);
 
-  const firstItem = entryCache[0];
+if (!reduced) {
+  const ART_GRID = 100;
+  const CANVAS_OVER_AVATAR = 2.2;
+  const FLIGHT_GRID = Math.round(ART_GRID * CANVAS_OVER_AVATAR);
+  const FLIGHT_MARGIN = (FLIGHT_GRID - ART_GRID) / 2;
+  const SWAP_WITHIN = 0.15;
+  const POINT_FLOATS = 5;
+  const TEXT_LEAN_PX = 20;
+  const FLY_OUT = { duration: 0.24, ease: [0.16, 1, 0.3, 1] };
+  const SNAP_BACK = { duration: 0.42, ease: [0.83, 0, 0.17, 1] };
+  const GATHER = { duration: 0.7, ease: [0.83, 0, 0.17, 1] };
+  const REST_MIN_MS = 3500;
+  const REST_RANDOM_MS = 6000;
+  const FIRST_REST_MS = 2500;
+
+  // Each pixel flies out from the face's middle, farther the farther out it
+  // sits, with its own random reach and a little sideways drift, and lands
+  // on a whole grid pixel.
+  const PIXEL_VERTEX = `
+    attribute vec2 home;
+    attribute vec2 drift;
+    attribute float shade;
+    uniform float uAmount;
+    varying float vShade;
+    void main() {
+      vShade = shade;
+      vec2 fromMiddle = home - vec2(0.5);
+      vec2 flown = home + (fromMiddle * 0.8 + drift) * uAmount;
+      vec2 onGrid = floor(${FLIGHT_MARGIN.toFixed(1)} + flown * ${ART_GRID.toFixed(1)}) + 0.5;
+      vec2 clip = onGrid / ${FLIGHT_GRID.toFixed(1)} * 2.0 - 1.0;
+      gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+      gl_PointSize = 1.0;
+    }
+  `;
+  const PIXEL_FRAGMENT = `
+    precision mediump float;
+    varying float vShade;
+    void main() { gl_FragColor = vec4(vec3(vShade), 1.0); }
+  `;
+  const SCALE_VERTEX = `
+    attribute vec2 corner;
+    varying vec2 uv;
+    void main() {
+      uv = corner * 0.5 + 0.5;
+      gl_Position = vec4(corner, 0.0, 1.0);
+    }
+  `;
+  // Near home the grid is scaled smoothly, like the picture; in flight
+  // each pixel is a sharp square.
+  const SCALE_FRAGMENT = `
+    precision mediump float;
+    uniform sampler2D uFlight;
+    uniform float uAmount;
+    varying vec2 uv;
+    void main() {
+      vec4 smoothed = texture2D(uFlight, uv);
+      vec2 cell = (floor(uv * ${FLIGHT_GRID.toFixed(1)}) + 0.5) / ${FLIGHT_GRID.toFixed(1)};
+      vec4 sharpened = texture2D(uFlight, cell);
+      gl_FragColor = mix(smoothed, sharpened, smoothstep(0.1, 0.4, uAmount));
+    }
+  `;
+
+  const picture = document.querySelector(".cv-id__avatar");
+  const toggle = picture?.closest(".theme-toggle");
+  const identity = picture?.closest(".cv-id");
+
+  // Reads the drawing at the middle of each of its own pixels.
+  function litPixelsOf(image) {
+    const size = image.naturalWidth;
+    const reader = document.createElement("canvas");
+    reader.width = reader.height = size;
+    const context = reader.getContext("2d", { willReadFrequently: true });
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, size, size);
+    const middleOf = (cell) => Math.floor((cell + 0.5) * size / ART_GRID);
+    const points = [];
+    for (let y = 0; y < ART_GRID; y++) {
+      for (let x = 0; x < ART_GRID; x++) {
+        const shade = data[(middleOf(y) * size + middleOf(x)) * 4];
+        if (shade < 128) continue;
+        const angle = Math.random() * Math.PI * 2;
+        const reach = 0.04 + Math.random() * 0.22;
+        points.push(
+          (x + 0.5) / ART_GRID, (y + 0.5) / ART_GRID,
+          Math.cos(angle) * reach, Math.sin(angle) * reach,
+          shade / 255,
+        );
+      }
+    }
+    return new Float32Array(points);
+  }
+
+  async function startPortraitScatter() {
+    if (!picture || !toggle || !identity || !phoneLayout()) return null;
+    await picture.decode().catch(() => {});
+    if (!picture.naturalWidth) return null;
+
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl", { antialias: false, alpha: true });
+    if (!gl) return null;
+
+    const compile = (type, source) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      return shader;
+    };
+    const link = (vertex, fragment) => {
+      const program = gl.createProgram();
+      gl.attachShader(program, compile(gl.VERTEX_SHADER, vertex));
+      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragment));
+      gl.linkProgram(program);
+      return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
+    };
+    const pixelProgram = link(PIXEL_VERTEX, PIXEL_FRAGMENT);
+    const scaleProgram = link(SCALE_VERTEX, SCALE_FRAGMENT);
+    if (!pixelProgram || !scaleProgram) return null;
+
+    const points = litPixelsOf(picture);
+    const pointCount = points.length / POINT_FLOATS;
+    const pointBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pointBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+    const cornerBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+    const home = gl.getAttribLocation(pixelProgram, "home");
+    const drift = gl.getAttribLocation(pixelProgram, "drift");
+    const shade = gl.getAttribLocation(pixelProgram, "shade");
+    const corner = gl.getAttribLocation(scaleProgram, "corner");
+    const uAmount = gl.getUniformLocation(pixelProgram, "uAmount");
+    const uScaleAmount = gl.getUniformLocation(scaleProgram, "uAmount");
+
+    // The flight grid lives in a small texture the size of the grid.
+    const flightTexture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, flightTexture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, FLIGHT_GRID, FLIGHT_GRID, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const flightGrid = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, flightGrid);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, flightTexture, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    canvas.className = "cv-id__scatter";
+    canvas.setAttribute("aria-hidden", "true");
+
+    let visible = false;
+    let restTimer = 0;
+    let busy = false;
+
+    function fitToBox() {
+      const scale = window.devicePixelRatio || 1;
+      const box = canvas.getBoundingClientRect();
+      const width = Math.max(1, Math.round(box.width * scale));
+      const height = Math.max(1, Math.round(box.height * scale));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+    }
+
+    // One number says how far apart the face is: 0 is the drawing, 1 is
+    // fully scattered. Everything follows it: the squares, the picture
+    // underneath and the lean of the name and title.
+    function scatterTo(amount) {
+      gl.clearColor(0, 0, 0, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (amount > 0) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, flightGrid);
+        gl.viewport(0, 0, FLIGHT_GRID, FLIGHT_GRID);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.useProgram(pixelProgram);
+        gl.bindBuffer(gl.ARRAY_BUFFER, pointBuffer);
+        const stride = POINT_FLOATS * 4;
+        gl.enableVertexAttribArray(home);
+        gl.enableVertexAttribArray(drift);
+        gl.enableVertexAttribArray(shade);
+        gl.vertexAttribPointer(home, 2, gl.FLOAT, false, stride, 0);
+        gl.vertexAttribPointer(drift, 2, gl.FLOAT, false, stride, 8);
+        gl.vertexAttribPointer(shade, 1, gl.FLOAT, false, stride, 16);
+        gl.uniform1f(uAmount, amount);
+        gl.drawArrays(gl.POINTS, 0, pointCount);
+        gl.disableVertexAttribArray(home);
+        gl.disableVertexAttribArray(drift);
+        gl.disableVertexAttribArray(shade);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.useProgram(scaleProgram);
+        gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer);
+        gl.enableVertexAttribArray(corner);
+        gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+        gl.uniform1f(uScaleAmount, amount);
+        gl.bindTexture(gl.TEXTURE_2D, flightTexture);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.disableVertexAttribArray(corner);
+      }
+      const swapped = Math.min(1, amount / SWAP_WITHIN);
+      picture.style.opacity = amount > 0 ? String(1 - swapped) : "";
+      identity.style.setProperty("--scatter-lean", `${(amount * TEXT_LEAN_PX).toFixed(2)}px`);
+    }
+
+    function restThenBurst(ms) {
+      clearTimeout(restTimer);
+      restTimer = setTimeout(burst, ms);
+    }
+
+    async function burst() {
+      const quiet = visible && !document.hidden && !root.hasAttribute("data-boot");
+      if (!quiet || busy) return restThenBurst(1000);
+      busy = true;
+      await animate(0, 1, { ...FLY_OUT, onUpdate: scatterTo });
+      await animate(1, 0, { ...SNAP_BACK, onUpdate: scatterTo });
+      scatterTo(0);
+      busy = false;
+      restThenBurst(REST_MIN_MS + Math.random() * REST_RANDOM_MS);
+    }
+
+    async function gather() {
+      busy = true;
+      scatterTo(1);
+      await animate(1, 0, { ...GATHER, onUpdate: scatterTo });
+      scatterTo(0);
+      busy = false;
+    }
+
+    canvas.addEventListener("webglcontextlost", (event) => {
+      event.preventDefault();
+      clearTimeout(restTimer);
+      picture.style.opacity = "";
+      identity.style.removeProperty("--scatter-lean");
+      canvas.remove();
+    });
+
+    picture.after(canvas);
+    fitToBox();
+    new ResizeObserver(fitToBox).observe(canvas);
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(canvas);
+    restThenBurst(FIRST_REST_MS);
+    return { gather };
+  }
+
+  portraitReady = startPortraitScatter().catch(() => null);
+}
+
+// Boot machine. The one place that knows which phase the opening is in.
+// It writes the phase to data-boot and CSS only paints what each phase
+// looks like; nothing else decides.
+//   parked   – set by the page head, everything waits
+//   waking   – the identity links speak in one by one
+//   speaking – the small tick lights up, the intro reads itself out,
+//              then its logos fade in together
+//   settling – the other entries stagger in
+//   (none)   – ready
+// The page holds still until the intro is done: no scroll, no clicks, no
+// keys. While settling, any scroll or key skips to ready.
+if (!reduced && root.hasAttribute("data-boot")) {
+  const LOCKED_PHASES = new Set(["parked", "waking", "speaking"]);
+  const PAUSE_BETWEEN_PHASES_MS = 150;
+  const LOGOS_BEFORE_SETTLING_MS = 300;
+  const BOOT_SAFETY_MS = 6000;
+  const PORTRAIT_WAIT_MS = 400;
+
   const phoneBoot = phoneLayout();
+  const firstItem = entryCache[0];
+  const ease = [0.16, 1, 0.3, 1];
+  const running = [];
+  let finished = false;
+
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const play = (...args) => {
+    const animation = animate(...args);
+    running.push(animation);
+    return animation;
+  };
+
+  function enterPhase(phase) {
+    if (finished) return false;
+    root.setAttribute("data-boot", phase);
+    document.body.inert = LOCKED_PHASES.has(phase);
+    return true;
+  }
+
   // The wide page docks the intro on the lamp before the sequence. On the
   // phone that scroll would start with the name already gone.
   if (!phoneBoot && firstItem) {
     const scrollTarget = Math.max(0, firstItem.titleDocTop - cachedDialY);
     if (scrollTarget !== window.scrollY) window.scrollTo(0, scrollTarget);
   }
-  if (firstItem) firstItem.el.classList.add("is-acked");
-
-  const idLines = [...document.querySelectorAll(".cv-id__line")]
-    .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
-
-  const PRE = 0.4;
-  const ease = [0.16, 1, 0.3, 1];
-  const rulerAlpha = parseFloat(
-    getComputedStyle(root).getPropertyValue("--ruler-alpha")
-  ) || 0.08;
-
-  const bootSequence = [
-    [".theme-toggle__lamp",
-      { opacity: [0, 1] },
-      { type: "tween", duration: 0.18, at: PRE }],
-  ];
-
-  if (phoneBoot) {
-    // The links under the lamp are gone, so their stagger plays down the
-    // opening and then each entry.
-    const beats = [
-      document.querySelector(".cv-id__avatar"),
-      document.querySelector(".cv-id__name"),
-      document.querySelector(".cv-id__tagline"),
-      document.querySelector(".cv-intro .cv-entry__head"),
-      document.querySelector(".cv-intro__text"),
-      document.querySelector(".cv-clients"),
-      ...document.querySelectorAll(".cv-entry"),
-    ].filter(Boolean);
-    bootSequence.push([
-      beats,
-      { opacity: [0, 1], x: [-12, 0] },
-      { type: "tween", duration: 0.5, delay: stagger(0.06), ease, at: "-0.06" },
-    ]);
-  } else {
-    bootSequence.push(
-      [idLines,
-        { opacity: [0, 1], x: [-12, 0] },
-        { type: "tween", duration: 0.5, delay: stagger(0.06), ease, at: "-0.06" }],
-      [".cv-intro",
-        { opacity: [0, 1], y: [16, 0], filter: ["blur(4px)", "blur(0px)"] },
-        { type: "tween", duration: 0.7, ease, at: PRE + 0.28 }],
-      [".cv-entry",
-        { opacity: [0, 1], y: [16, 0] },
-        { type: "tween", duration: 0.55, delay: stagger(0.05), ease, at: PRE + 0.32 }],
-    );
+  // The lamp is not wired up until the boot ends, so light the intro now
+  // or its words appear dimmed and only brighten at the end.
+  if (firstItem) {
+    tickedEntryIdx = 0;
+    firstItem.el.classList.add("is-acked");
+    firstItem.el.style.setProperty("--bright", "1");
   }
 
-  bootSequence.push(
-    [".dial-ruler",
-      { clipPath: ["inset(0% 0% 100% 0%)", "inset(0% 0% 0% 0%)"] },
-      { type: "tween", duration: 0.9, ease, at: PRE }],
-    [".dial-ruler__track",
-      { opacity: [0, rulerAlpha, rulerAlpha, 0] },
-      { type: "tween", duration: 1.4, times: [0, 0.2, 0.7, 1], ease, at: PRE }],
-  );
+  // Gives each visible identity line its moment, top to bottom, the same
+  // way the intro's words get theirs. On the phone the links under the lamp
+  // are gone, so the picture, name and title stand in. Returns how long the
+  // links take to arrive.
+  function cueIdentity() {
+    const visible = [...document.querySelectorAll(".cv-id__avatar, .cv-id__line, .cv-id__tagline")]
+      .filter((el) => el.getClientRects().length > 0)
+      .sort((a, b) => {
+        const ra = a.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        return ra.top - rb.top || ra.left - rb.left;
+      });
+    visible.forEach((el, i) => {
+      el.style.setProperty("--word-at", `${WORD_LEAD_MS + i * WORD_STEP_MS}ms`);
+    });
+    return WORD_LEAD_MS + Math.max(0, visible.length - 1) * WORD_STEP_MS;
+  }
 
-  const bootAnim = animate(bootSequence);
+  function plugIn() {
+    const rulerAlpha = parseFloat(
+      getComputedStyle(root).getPropertyValue("--ruler-alpha")
+    ) || 0.13;
+    if (detentEl && !phoneBoot) {
+      play(detentEl,
+        { opacity: [0, 1, 1, 0] },
+        { duration: 1.0, times: [0, 0.06, 0.45, 1], ease: easeOut });
+    }
+    play(".dial-ruler",
+      { clipPath: ["inset(0% 0% 100% 0%)", "inset(0% 0% 0% 0%)"] },
+      { duration: 0.9, delay: 0.15, ease });
+    play(".dial-ruler__track",
+      { opacity: [0, rulerAlpha, rulerAlpha, cachedRulerRestAlpha] },
+      { duration: 1.4, delay: 0.15, times: [0, 0.2, 0.7, 1], ease });
+  }
+
+  // The logos and the other entries come in the same gentle way.
+  const arrival = phoneBoot
+    ? { keyframes: { opacity: [0, 1], x: [-12, 0] }, duration: 0.5, step: 0.06 }
+    : { keyframes: { opacity: [0, 1], y: [16, 0] }, duration: 0.55, step: 0.05 };
+
+  function showLogos() {
+    play(".cv-clients", arrival.keyframes, { duration: arrival.duration, ease });
+  }
+
+  function settle() {
+    return play(".cv-entry", arrival.keyframes,
+      { duration: arrival.duration, delay: stagger(arrival.step), ease });
+  }
+
+  function skipToReady() { finishBoot(); }
 
   function finishBoot() {
-    if (cleaned) return;
-    cleaned = true;
+    if (finished) return;
+    finished = true;
+    running.forEach((animation) => animation.stop());
     root.removeAttribute("data-boot");
-    bootAnim.stop();
+    document.body.inert = false;
     document.querySelectorAll(
-      ".theme-toggle__lamp, .cv-id__avatar, .cv-id__line, .cv-id__tagline, .cv-intro, .cv-intro .cv-entry__head, .cv-intro__text, .cv-clients, .social-bar, .cv-entry, .dial-ruler__track, .dial-ruler"
+      ".theme-toggle__lamp, .cv-id__avatar, .cv-id__line, .cv-id__tagline, .social-bar, .cv-clients, .cv-entry, .dial-ruler__track, .dial-ruler"
     ).forEach((n) => {
       n.style.opacity = "";
       n.style.transform = "";
@@ -696,20 +1048,47 @@ if (!reduced && root.getAttribute("data-boot") === "scroll") {
       n.style.clipPath = "";
       n.style.willChange = "";
     });
-    window.removeEventListener("wheel", finishBoot);
-    window.removeEventListener("touchstart", finishBoot);
-    window.removeEventListener("keydown", finishBoot);
+    window.removeEventListener("wheel", skipToReady);
+    window.removeEventListener("touchstart", skipToReady);
+    window.removeEventListener("keydown", skipToReady);
     measureLayout();
     initLamp();
     syncEntryVideos();
     syncSocialDock();
   }
 
-  bootAnim.finished.then(finishBoot).catch(() => {});
-  setTimeout(finishBoot, 2500);
-  window.addEventListener("wheel",      finishBoot, { passive: true });
-  window.addEventListener("touchstart", finishBoot, { passive: true });
-  window.addEventListener("keydown",    finishBoot);
+  // On the phone the portrait gathers itself from scattered pixels while
+  // the name and title speak in. If it is not ready in time, the picture
+  // simply appears with the others.
+  async function gatherPortrait() {
+    if (!phoneBoot) return;
+    const portrait = await Promise.race([portraitReady, wait(PORTRAIT_WAIT_MS).then(() => null)]);
+    if (portrait && !finished) await portrait.gather();
+  }
+
+  async function runBoot() {
+    const identitySpokenMs = cueIdentity();
+    const gathering = gatherPortrait();
+    enterPhase("waking");
+    await Promise.all([wait(identitySpokenMs + PAUSE_BETWEEN_PHASES_MS), gathering]);
+
+    if (!enterPhase("speaking")) return;
+    plugIn();
+    await wait(introSpokenMs + PAUSE_BETWEEN_PHASES_MS);
+    if (finished) return;
+    showLogos();
+    await wait(LOGOS_BEFORE_SETTLING_MS);
+
+    if (!enterPhase("settling")) return;
+    window.addEventListener("wheel", skipToReady, { passive: true });
+    window.addEventListener("touchstart", skipToReady, { passive: true });
+    window.addEventListener("keydown", skipToReady);
+    await settle().finished;
+    finishBoot();
+  }
+
+  runBoot().catch(finishBoot);
+  setTimeout(finishBoot, BOOT_SAFETY_MS);
 } else {
   root.removeAttribute("data-boot");
   measureLayout();
@@ -774,12 +1153,12 @@ initHoverWarmth();
 }
 
 if (!reduced) {
-  const track = document.querySelector(".dial-ruler__track");
+  const track = [...document.querySelectorAll(".dial-ruler__track")];
   const FADE_IN_MS = 220;
   const FADE_OUT_MS = 180;
   const IDLE_MS = 220;
 
-  if (track) {
+  if (track.length) {
     let current = null;
     let idleTimer = 0;
     let shown = false;
@@ -787,6 +1166,7 @@ if (!reduced) {
     function fadeIn() {
       if (shown) return;
       shown = true;
+      root.setAttribute("data-scrolling", "");
       current?.stop();
       current = animate(
         track,
@@ -798,10 +1178,11 @@ if (!reduced) {
     function fadeOut() {
       if (!shown) return;
       shown = false;
+      root.removeAttribute("data-scrolling");
       current?.stop();
       current = animate(
         track,
-        { opacity: 0 },
+        { opacity: cachedRulerRestAlpha },
         { duration: FADE_OUT_MS / 1000, ease: easeOut }
       );
     }
