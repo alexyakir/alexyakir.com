@@ -495,10 +495,13 @@ a:focus-visible {
    words stay exactly where they were. The block padding is sized from the
    line height, so tiles on neighbouring lines never touch. A link that
    wraps gets one tile per line. --link-tile is how much of the text color
-   the tile carries, at rest and lit; links.js reads the same two numbers. */
+   the tile carries, at rest and lit; links.js reads the same two numbers.
+   --link-ink is how much the words carry at rest, a little dimmer than full
+   so they sit closer to their tile; hover brings them to full ink. */
 :root {
   --link-tile: 0.08;
   --link-tile-lit: 0.12;
+  --link-ink: 0.72;
 }
 
 :root[data-theme="dark"] {
@@ -513,6 +516,7 @@ a:focus-visible {
   padding: calc((1lh - 1.18em - var(--tile-gap)) / 2) var(--tile-pad-inline);
   margin-inline: calc(-1 * var(--tile-pad-inline));
   border-radius: 0.3em;
+  color: color-mix(in srgb, var(--text-lit) calc(100% * var(--link-ink)), transparent);
   background-color: color-mix(in srgb, var(--text-lit) calc(100% * var(--link-tile)), transparent);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -557,7 +561,7 @@ a:focus-visible {
 :root.has-link-glow .cv-entry__body a {
   --tile-rest: color-mix(in srgb, var(--text-lit) calc(100% * var(--link-tile)), transparent);
   --tile-now: color-mix(in srgb, var(--tile-rest), transparent calc(100% * var(--lift)));
-  --ink-now: color-mix(in srgb, var(--text-lit) calc(85% + 15% * var(--lift)), transparent);
+  --ink-now: color-mix(in srgb, var(--text-lit) calc(100% * (var(--link-ink) + (1 - var(--link-ink)) * var(--lift))), transparent);
   color: var(--ink-now);
   background-color: var(--tile-now);
   transition: --lift 240ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -1284,19 +1288,16 @@ a:focus-visible {
 /* At the screen edges the page blurs and fades into the page color, like
    jiggicons.com: seven stacked layers, each blurring twice as much as the
    one nearer the page, each shown in a band that overlaps its neighbours so
-   the steps blend. The phone has it at the bottom only, under the bar.
+   the steps blend. It sits at the bottom only, so nothing near the top
+   is hidden.
    Safari sees a blur strip on its bottom edge and fills the space under its
    toolbar with the page color. On iOS 26 that space is exactly the bottom
    safe area, and Safari cuts it off, so the fade lives above it and ends
-   solid where Safari's fill begins. Wider screens and mouse screens fade at
-   the top too, and the name column rides above both. Both come in with the
-   bar. */
-.bottom-blur,
-.top-blur {
+   solid where Safari's fill begins. On wider screens the name column rides
+   above it. It comes in with the bar. */
+.bottom-blur {
   --hidden: env(safe-area-inset-bottom, 0px);
-  --toward: to top;
   --fade: 150px;
-  display: none;
   position: fixed;
   z-index: 19;
   left: 0;
@@ -1304,7 +1305,7 @@ a:focus-visible {
   bottom: 0;
   height: calc(var(--hidden) + var(--fade));
   pointer-events: none;
-  background-image: linear-gradient(var(--toward),
+  background-image: linear-gradient(to top,
     var(--surface) 0,
     color-mix(in srgb, var(--surface) 100%, transparent) calc(var(--hidden) + var(--fade) * 0),
     color-mix(in srgb, var(--surface) 73.8%, transparent) calc(var(--hidden) + var(--fade) * 0.0542),
@@ -1322,74 +1323,53 @@ a:focus-visible {
   transition: opacity 800ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.bottom-blur > *,
-.top-blur > * {
+.bottom-blur > * {
   position: absolute;
   inset: 0;
 }
 
-.bottom-blur > :nth-child(1),
-.top-blur > :nth-child(1) {
+.bottom-blur > :nth-child(1) {
   backdrop-filter: blur(0.25px);
-  mask-image: linear-gradient(var(--toward), transparent calc(var(--hidden) + var(--fade) * 0.6), #000 calc(var(--hidden) + var(--fade) * 0.74), #000 calc(var(--hidden) + var(--fade) * 0.88), transparent calc(var(--hidden) + var(--fade) * 1));
+  mask-image: linear-gradient(to top, transparent calc(var(--hidden) + var(--fade) * 0.6), #000 calc(var(--hidden) + var(--fade) * 0.74), #000 calc(var(--hidden) + var(--fade) * 0.88), transparent calc(var(--hidden) + var(--fade) * 1));
 }
 
-.bottom-blur > :nth-child(2),
-.top-blur > :nth-child(2) {
+.bottom-blur > :nth-child(2) {
   backdrop-filter: blur(0.5px);
-  mask-image: linear-gradient(var(--toward), transparent calc(var(--hidden) + var(--fade) * 0.44), #000 calc(var(--hidden) + var(--fade) * 0.58), #000 calc(var(--hidden) + var(--fade) * 0.74), transparent calc(var(--hidden) + var(--fade) * 0.88));
+  mask-image: linear-gradient(to top, transparent calc(var(--hidden) + var(--fade) * 0.44), #000 calc(var(--hidden) + var(--fade) * 0.58), #000 calc(var(--hidden) + var(--fade) * 0.74), transparent calc(var(--hidden) + var(--fade) * 0.88));
 }
 
-.bottom-blur > :nth-child(3),
-.top-blur > :nth-child(3) {
+.bottom-blur > :nth-child(3) {
   backdrop-filter: blur(1px);
-  mask-image: linear-gradient(var(--toward), transparent calc(var(--hidden) + var(--fade) * 0.28), #000 calc(var(--hidden) + var(--fade) * 0.42), #000 calc(var(--hidden) + var(--fade) * 0.58), transparent calc(var(--hidden) + var(--fade) * 0.74));
+  mask-image: linear-gradient(to top, transparent calc(var(--hidden) + var(--fade) * 0.28), #000 calc(var(--hidden) + var(--fade) * 0.42), #000 calc(var(--hidden) + var(--fade) * 0.58), transparent calc(var(--hidden) + var(--fade) * 0.74));
 }
 
-.bottom-blur > :nth-child(4),
-.top-blur > :nth-child(4) {
+.bottom-blur > :nth-child(4) {
   backdrop-filter: blur(2px);
-  mask-image: linear-gradient(var(--toward), transparent calc(var(--hidden) + var(--fade) * 0.12), #000 calc(var(--hidden) + var(--fade) * 0.26), #000 calc(var(--hidden) + var(--fade) * 0.42), transparent calc(var(--hidden) + var(--fade) * 0.58));
+  mask-image: linear-gradient(to top, transparent calc(var(--hidden) + var(--fade) * 0.12), #000 calc(var(--hidden) + var(--fade) * 0.26), #000 calc(var(--hidden) + var(--fade) * 0.42), transparent calc(var(--hidden) + var(--fade) * 0.58));
 }
 
-.bottom-blur > :nth-child(5),
-.top-blur > :nth-child(5) {
+.bottom-blur > :nth-child(5) {
   backdrop-filter: blur(4px);
-  mask-image: linear-gradient(var(--toward), transparent calc(var(--hidden) + var(--fade) * 0), #000 calc(var(--hidden) + var(--fade) * 0.12), #000 calc(var(--hidden) + var(--fade) * 0.26), transparent calc(var(--hidden) + var(--fade) * 0.42));
+  mask-image: linear-gradient(to top, transparent calc(var(--hidden) + var(--fade) * 0), #000 calc(var(--hidden) + var(--fade) * 0.12), #000 calc(var(--hidden) + var(--fade) * 0.26), transparent calc(var(--hidden) + var(--fade) * 0.42));
 }
 
-.bottom-blur > :nth-child(6),
-.top-blur > :nth-child(6) {
+.bottom-blur > :nth-child(6) {
   backdrop-filter: blur(8px);
-  mask-image: linear-gradient(var(--toward), #000 calc(var(--hidden) + var(--fade) * 0), #000 calc(var(--hidden) + var(--fade) * 0.12), transparent calc(var(--hidden) + var(--fade) * 0.26));
+  mask-image: linear-gradient(to top, #000 calc(var(--hidden) + var(--fade) * 0), #000 calc(var(--hidden) + var(--fade) * 0.12), transparent calc(var(--hidden) + var(--fade) * 0.26));
 }
 
-.bottom-blur > :nth-child(7),
-.top-blur > :nth-child(7) {
+.bottom-blur > :nth-child(7) {
   backdrop-filter: blur(16px);
-  mask-image: linear-gradient(var(--toward), #000 calc(var(--hidden) + var(--fade) * 0), transparent calc(var(--hidden) + var(--fade) * 0.12));
+  mask-image: linear-gradient(to top, #000 calc(var(--hidden) + var(--fade) * 0), transparent calc(var(--hidden) + var(--fade) * 0.12));
 }
 
-:root[data-boot="parked"] :is(.bottom-blur, .top-blur),
-:root[data-boot="waking"] :is(.bottom-blur, .top-blur),
-:root[data-boot="speaking"] :is(.bottom-blur, .top-blur) {
+:root[data-boot="parked"] .bottom-blur,
+:root[data-boot="waking"] .bottom-blur,
+:root[data-boot="speaking"] .bottom-blur {
   opacity: 0;
 }
 
-.top-blur {
-  --hidden: env(safe-area-inset-top, 0px);
-  --toward: to bottom;
-  top: 0;
-  bottom: auto;
-}
-
-@media (max-width: 1200px) and (pointer: coarse) {
-  .bottom-blur { display: block; }
-}
-
 @media not ((max-width: 1200px) and (pointer: coarse)) {
-  .bottom-blur,
-  .top-blur { display: block; }
   .cv-id { z-index: 21; }
 }
 
@@ -1495,7 +1475,6 @@ a:focus-visible {
   body { background: #fff; }
   .social-bar,
   .bottom-blur,
-  .top-blur,
   .link-glow,
   .link-preview,
   .theme-toggle { display: none; }
