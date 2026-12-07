@@ -164,6 +164,9 @@ html {
   --base-fs: 18px;
   --base-lh: 1.5;
   --weight-mid: 500;
+
+  /* Height of a signup control, in the page's own line rhythm. */
+  --control-h: 1.5lh;
   --lamp-gap: calc(var(--base-fs) * var(--base-lh));
 
   --room-below-for-media: 640px;
@@ -1525,7 +1528,7 @@ a:focus-visible {
   font: inherit;
   /* Floors at 16px so iOS doesn't zoom the page when the field takes focus. */
   font-size: max(1rem, 1em);
-  min-block-size: 1.5lh;
+  min-block-size: var(--control-h);
   border: 1px solid transparent;
   border-radius: 0.4em;
   transition:
@@ -1594,10 +1597,11 @@ a:focus-visible {
 
 /* Flows to its own line so a failure reads under the field the reader is
    about to fix, and stands alone once the form is gone. */
-/* A mouse hits a 40px control fine; a thumb wants the full two lines. */
+/* The phone sets larger body type, so the same rhythm already clears the
+   44px a thumb needs; the floor only bites if that ever stops being true. */
 @media (pointer: coarse) {
   .signup__field,
-  .signup__submit { min-block-size: 2lh; }
+  .signup__submit { min-block-size: max(var(--control-h), 44px); }
 }
 
 /* Always rendered, never display:none — a live region that is revealed rather

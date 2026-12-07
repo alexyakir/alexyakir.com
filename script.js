@@ -599,10 +599,11 @@ syncSocialDock();
 //              then its logos fade in together
 //   settling – the other entries stagger in
 //   (none)   – ready
-// The page holds still until the intro is done: no scroll, no clicks, no
-// keys. While settling, any scroll or key skips to ready.
+// The intro never holds the page hostage. Any scroll, touch, press or key,
+// at any phase, skips straight to ready, so a reader who starts scrolling the
+// moment the page paints gets the whole page rather than a half-lit one.
 if (!reduced && root.hasAttribute("data-boot")) {
-  const LOCKED_PHASES = new Set(["parked", "waking", "speaking"]);
+  const SKIP_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"];
   const PAUSE_BETWEEN_PHASES_MS = 150;
   const LOGOS_BEFORE_SETTLING_MS = 300;
   const BOOT_SAFETY_MS = 6000;
@@ -623,7 +624,6 @@ if (!reduced && root.hasAttribute("data-boot")) {
   function enterPhase(phase) {
     if (finished) return false;
     root.setAttribute("data-boot", phase);
-    document.body.inert = LOCKED_PHASES.has(phase);
     return true;
   }
 
@@ -705,7 +705,6 @@ if (!reduced && root.hasAttribute("data-boot")) {
     finished = true;
     running.forEach((animation) => animation.stop());
     root.removeAttribute("data-boot");
-    document.body.inert = false;
     document.querySelectorAll(
       ".theme-toggle__lamp, .cv-id__avatar, .cv-id__line, .cv-id__tagline, .social-bar, .cv-clients, .cv-entry, .dial-ruler__track, .dial-ruler"
     ).forEach((n) => {
@@ -715,9 +714,7 @@ if (!reduced && root.hasAttribute("data-boot")) {
       n.style.clipPath = "";
       n.style.willChange = "";
     });
-    window.removeEventListener("wheel", skipToReady);
-    window.removeEventListener("touchstart", skipToReady);
-    window.removeEventListener("keydown", skipToReady);
+    SKIP_EVENTS.forEach((type) => window.removeEventListener(type, skipToReady));
     measureLayout();
     initLamp();
     syncEntryVideos();
@@ -737,13 +734,11 @@ if (!reduced && root.hasAttribute("data-boot")) {
     await wait(LOGOS_BEFORE_SETTLING_MS);
 
     if (!enterPhase("settling")) return;
-    window.addEventListener("wheel", skipToReady, { passive: true });
-    window.addEventListener("touchstart", skipToReady, { passive: true });
-    window.addEventListener("keydown", skipToReady);
     await settle().finished;
     finishBoot();
   }
 
+  SKIP_EVENTS.forEach((type) => window.addEventListener(type, skipToReady, { passive: true }));
   runBoot().catch(finishBoot);
   setTimeout(finishBoot, BOOT_SAFETY_MS);
 } else {
