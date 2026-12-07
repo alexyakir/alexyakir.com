@@ -936,21 +936,22 @@ if (!reduced) {
 /* Updates signup. Posts straight to the capture endpoint instead of going
    through posthog-js, so a blocked analytics script can't swallow the one
    event a reader deliberately sends, and keepalive carries it even if they
-   navigate away mid-request. Property names match the signup on
-   functional-ui-kit.com so both sites land in one list.
+   navigate away mid-request. Every project writes these same properties, so
+   one list holds the whole audience and came_from splits it by project.
 
    The key and host mirror the snippet in index.html. That snippet needs
    literals to run before this module, so the pair is written twice; the
    token is a public ingest key that only changes if the project does. */
 const LIVE_HOST = "alexyakir.com";
+const PRODUCT = "portfolio";
 const POSTHOG_KEY = "phc_pctxnkGNCigNzBxMZu2jXbUvFoJ2aw3GMeqxxvysE4vV";
 const POSTHOG_HOST = "https://lumen.alexyakir.com";
 
 async function joinNewsletter(email) {
   if (location.hostname !== LIVE_HOST) return;
   const reader = {
-    $set: { email, newsletter_subscribed: true, newsletter_source: LIVE_HOST },
-    $set_once: { came_from: `${LIVE_HOST}-signup`, newsletter_joined_at: new Date().toISOString() },
+    $set: { email, newsletter_subscribed: true },
+    $set_once: { came_from: PRODUCT, newsletter_joined_at: new Date().toISOString() },
     $anon_distinct_id: window.posthog?.get_distinct_id?.(),
   };
   const batch = [
@@ -958,7 +959,7 @@ async function joinNewsletter(email) {
     {
       event: "reader_joining_the_newsletter:signed_up",
       distinct_id: email,
-      properties: { newsletter_source: LIVE_HOST, $current_url: location.href },
+      properties: { came_from: PRODUCT, $current_url: location.href },
     },
   ];
   window.posthog?.identify?.(email);
