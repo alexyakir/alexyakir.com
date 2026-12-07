@@ -603,12 +603,19 @@ syncSocialDock();
 // at any phase, skips straight to ready, so a reader who starts scrolling the
 // moment the page paints gets the whole page rather than a half-lit one.
 if (!reduced && root.hasAttribute("data-boot")) {
-  const SKIP_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"];
   const PAUSE_BETWEEN_PHASES_MS = 150;
   const LOGOS_BEFORE_SETTLING_MS = 300;
   const BOOT_SAFETY_MS = 6000;
 
   const phoneBoot = phoneLayout();
+
+  /* A flick already in motion fires no fresh touchstart, so watching only for
+     the start of a gesture would miss it. The phone can watch the scroll
+     itself because its boot never scrolls the page; the wide page docks the
+     intro on the lamp, and that move would read as the reader's own. */
+  const SKIP_EVENTS = phoneBoot
+    ? ["wheel", "touchstart", "touchmove", "pointerdown", "keydown", "scroll"]
+    : ["wheel", "touchstart", "pointerdown", "keydown"];
   const firstItem = entryCache[0];
   const ease = [0.16, 1, 0.3, 1];
   const running = [];
@@ -739,7 +746,13 @@ if (!reduced && root.hasAttribute("data-boot")) {
   }
 
   SKIP_EVENTS.forEach((type) => window.addEventListener(type, skipToReady, { passive: true }));
-  runBoot().catch(finishBoot);
+
+  /* The opening reads from the top. Arrive partway down instead — a reload
+     that restored the old place, a link straight to an entry — and there is
+     nothing to open with, so the page is simply ready. The wide page docks
+     itself on the lamp first, so only the phone can be arriving mid-page. */
+  if (phoneBoot && window.scrollY > 0) finishBoot();
+  else runBoot().catch(finishBoot);
   setTimeout(finishBoot, BOOT_SAFETY_MS);
 } else {
   root.removeAttribute("data-boot");
