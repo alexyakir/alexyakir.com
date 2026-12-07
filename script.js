@@ -952,14 +952,27 @@ if (!reduced) {
    token is a public ingest key that only changes if the project does. */
 const LIVE_HOST = "alexyakir.com";
 const PRODUCT = "portfolio";
+
+/* Each project links here carrying its own slug. Someone who arrives that way
+   was brought by that project, not by this page, so the slug wins. Naming the
+   projects here keeps a stray utm_source out of the one label that splits the
+   audience; this is the page that has to recognise them, so the list lives here. */
+const SENDER_PRODUCTS = new Set(["functional-ui-kit", "shadow-stack", "figma-3d-tilt"]);
+
+function broughtBy() {
+  const sender = new URLSearchParams(location.search).get("utm_source");
+  return SENDER_PRODUCTS.has(sender) ? sender : PRODUCT;
+}
+
 const POSTHOG_KEY = "phc_pctxnkGNCigNzBxMZu2jXbUvFoJ2aw3GMeqxxvysE4vV";
 const POSTHOG_HOST = "https://lumen.alexyakir.com";
 
 async function joinNewsletter(email) {
   if (location.hostname !== LIVE_HOST) return;
+  const cameFrom = broughtBy();
   const reader = {
     $set: { email, newsletter_subscribed: true },
-    $set_once: { came_from: PRODUCT, newsletter_joined_at: new Date().toISOString() },
+    $set_once: { came_from: cameFrom, newsletter_joined_at: new Date().toISOString() },
     $anon_distinct_id: window.posthog?.get_distinct_id?.(),
   };
   const batch = [
@@ -967,7 +980,7 @@ async function joinNewsletter(email) {
     {
       event: "reader_joining_the_newsletter:signed_up",
       distinct_id: email,
-      properties: { came_from: PRODUCT, $current_url: location.href },
+      properties: { came_from: cameFrom, $current_url: location.href },
     },
   ];
   window.posthog?.identify?.(email);
