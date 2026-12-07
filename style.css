@@ -820,12 +820,6 @@ a:focus-visible {
    rules only paint each phase; motion.dev moves the rest in. */
 :root[data-boot] .theme-toggle__lamp { opacity: 0; }
 
-/* Nothing scrolls until the intro is done. */
-:root[data-boot]:not([data-boot="settling"]) {
-  overflow: hidden;
-  scrollbar-gutter: stable;
-}
-
 /* Words arrive whole, one at a time at speaking pace, no fade or slide.
    Each one's moment is --word-at, set in script.js. The identity links
    speak while waking, the intro while speaking. */
