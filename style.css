@@ -163,6 +163,7 @@ html {
      the gap; the lamp sits one lamp-gap minus --lamp-nudge above them. */
   --base-fs: 18px;
   --base-lh: 1.5;
+  --weight-mid: 500;
   --lamp-gap: calc(var(--base-fs) * var(--base-lh));
 
   --room-below-for-media: 640px;
@@ -195,9 +196,10 @@ html {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Inter, sans-serif;
   font-size: var(--base-fs);
   line-height: var(--base-lh);
-  /* Two-weight system: body sets the default light weight (used by every
-     line of identity column, entry body, intro). Entry titles bump to 600
-     locally — that's the only override. No third weight anywhere. */
+  /* Three weights, no more: body sets the default light weight (used by every
+     line of identity column, entry body, intro), --weight-mid lifts the two
+     things you click — entry links and the signup button — just off the page,
+     and entry titles take the top weight. */
   font-weight: 300;
 }
 
@@ -517,6 +519,7 @@ a:focus-visible {
 .cv-entry__body a {
   --tile-pad-inline: 0.18em;
   --tile-gap: 3px;
+  font-weight: var(--weight-mid);
   text-decoration: none;
   padding: calc((1lh - 1.18em - var(--tile-gap)) / 2) var(--tile-pad-inline);
   margin-inline: calc(-1 * var(--tile-pad-inline));
@@ -1482,10 +1485,127 @@ a:focus-visible {
   .bottom-blur,
   .link-glow,
   .link-preview,
+  #updates,
   .theme-toggle { display: none; }
   .cv-intro,
   .cv-entry { color: #000; }
   .cv { padding: 48px; }
   @page { margin: 0.5in; size: letter; }
 }
+
+
+/* Updates signup. The field and its button are the entry's link tiles on a
+   taller footprint: same ink, same squircle, two line-heights so the tap
+   target clears 48px while the row still lands on the 1lh grid. The row
+   keeps its height whether it holds the form or the note that replaces it,
+   so confirming a signup moves nothing below it. The invalid state is left
+   to the browser's own message — the palette has no red, and inventing one
+   here would put a second error language in the system. */
+.signup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--lamp-gap) / 3);
+  width: fit-content;
+  max-width: 54ch;
+  margin-block-start: calc(var(--lamp-gap) / 3);
+}
+
+.signup__label {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+}
+
+.signup__field,
+.signup__submit {
+  font: inherit;
+  /* Floors at 16px so iOS doesn't zoom the page when the field takes focus. */
+  font-size: max(1rem, 1em);
+  min-block-size: 1.5lh;
+  border: 1px solid transparent;
+  border-radius: 0.4em;
+  transition:
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@supports (corner-shape: squircle) {
+  .signup__field,
+  .signup__submit {
+    border-radius: 0.8em;
+    corner-shape: squircle;
+  }
+}
+
+/* Outlined and flush with the page rather than a filled tile: a tile reads as
+   raised, and the field is the quiet half of the pair. */
+.signup__field {
+  flex: 999 1 14ch;
+  min-inline-size: 0;
+  padding-inline: 0.7em;
+  background-color: transparent;
+  border-color: color-mix(in srgb, var(--text-lit) 25%, transparent);
+  color: var(--text-lit);
+}
+
+.signup__field:hover { border-color: color-mix(in srgb, var(--text-lit) 40%, transparent); }
+
+.signup__field::placeholder {
+  color: color-mix(in srgb, var(--text-lit) 55%, transparent);
+}
+
+/* Both grow, but the field outweighs the button 999 to 1, so on a shared line
+   the field swallows the slack and the button keeps its text width. Alone on a
+   wrapped line the button has no rival and fills it. */
+.signup__submit {
+  flex-grow: 1;
+  padding-inline: 1.3em;
+  background-color: color-mix(in srgb, var(--text-lit) calc(100% * var(--link-tile)), transparent);
+  color: var(--text-lit);
+  font-weight: var(--weight-mid);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .signup__submit:hover {
+    color: var(--text-lit);
+    background-color: color-mix(in srgb, var(--text-lit) calc(100% * var(--link-tile-lit)), transparent);
+  }
+}
+
+.signup__field:focus-visible,
+.signup__submit:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.signup.is-sending .signup__submit {
+  color: color-mix(in srgb, var(--text-lit) 40%, transparent);
+  pointer-events: none;
+}
+
+.signup.is-joined :is(.signup__field, .signup__submit) { display: none; }
+
+/* Flows to its own line so a failure reads under the field the reader is
+   about to fix, and stands alone once the form is gone. */
+/* A mouse hits a 40px control fine; a thumb wants the full two lines. */
+@media (pointer: coarse) {
+  .signup__field,
+  .signup__submit { min-block-size: 2lh; }
+}
+
+/* Always rendered, never display:none — a live region that is revealed rather
+   than changed isn't announced reliably. Empty, it collapses to nothing. */
+.signup__note {
+  flex: 1 0 100%;
+  margin: 0;
+  color: color-mix(in srgb, var(--text-lit) 85%, transparent);
+}
+
 

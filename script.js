@@ -931,3 +931,65 @@ if (!reduced) {
   window.addEventListener("resize", follow);
   document.fonts?.ready.then(follow);
 })();
+
+
+/* Updates signup. Posts straight to the capture endpoint instead of going
+   through posthog-js, so a blocked analytics script can't swallow the one
+   event a reader deliberately sends, and keepalive carries it even if they
+   navigate away mid-request. Property names match the signup on
+   functional-ui-kit.com so both sites land in one list.
+
+   The key and host mirror the snippet in index.html. That snippet needs
+   literals to run before this module, so the pair is written twice; the
+   token is a public ingest key that only changes if the project does. */
+const LIVE_HOST = "alexyakir.com";
+const POSTHOG_KEY = "phc_pctxnkGNCigNzBxMZu2jXbUvFoJ2aw3GMeqxxvysE4vV";
+const POSTHOG_HOST = "https://lumen.alexyakir.com";
+
+async function joinNewsletter(email) {
+  if (location.hostname !== LIVE_HOST) return;
+  const reader = {
+    $set: { email, newsletter_subscribed: true, newsletter_source: LIVE_HOST },
+    $set_once: { came_from: `${LIVE_HOST}-signup`, newsletter_joined_at: new Date().toISOString() },
+    $anon_distinct_id: window.posthog?.get_distinct_id?.(),
+  };
+  const batch = [
+    { event: "$identify", distinct_id: email, properties: reader },
+    {
+      event: "reader_joining_the_newsletter:signed_up",
+      distinct_id: email,
+      properties: { newsletter_source: LIVE_HOST, $current_url: location.href },
+    },
+  ];
+  window.posthog?.identify?.(email);
+  const response = await fetch(`${POSTHOG_HOST}/batch/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ api_key: POSTHOG_KEY, batch }),
+    keepalive: true,
+  });
+  if (!response.ok) throw new Error(`Newsletter signup failed: ${response.status}`);
+}
+
+const signupForm = document.querySelector(".signup");
+
+if (signupForm) {
+  const note = signupForm.querySelector(".signup__note");
+
+  /* No novalidate, so the browser blocks an unusable address and says why
+     before this listener ever runs. */
+  signupForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (signupForm.classList.contains("is-sending")) return;
+    signupForm.classList.add("is-sending");
+    note.textContent = "";
+    try {
+      await joinNewsletter(signupForm.elements.email.value.trim().toLowerCase());
+      signupForm.classList.replace("is-sending", "is-joined");
+      note.textContent = "You're on the list.";
+    } catch {
+      signupForm.classList.remove("is-sending");
+      note.textContent = "That didn't send. Try again?";
+    }
+  });
+}
