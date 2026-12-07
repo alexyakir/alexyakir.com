@@ -165,9 +165,18 @@ html {
   --base-lh: 1.5;
   --weight-mid: 500;
 
-  /* Height of a signup control, in the page's own line rhythm. */
-  --control-h: 1.5lh;
   --lamp-gap: calc(var(--base-fs) * var(--base-lh));
+
+  /* A signup control's height and its type, which are set apart on purpose.
+     The height follows the page's line rhythm, so the row lands on the same
+     grid as the prose around it. The type does not: body type is sized to be
+     read at arm's length, while a field you tap and type into is not read
+     that way, so it holds at 16px — also the largest size iOS accepts without
+     zooming the page when the field takes focus. Tying the height to the page
+     rather than to the control's own line is what lets the type shrink on its
+     own and leave the row its air. */
+  --control-h: calc(1.5 * var(--lamp-gap));
+  --control-fs: 16px;
 
   --room-below-for-media: 640px;
   --dial-rest:      42svh;
@@ -1520,8 +1529,7 @@ a:focus-visible {
 .signup__field,
 .signup__submit {
   font: inherit;
-  /* Floors at 16px so iOS doesn't zoom the page when the field takes focus. */
-  font-size: max(1rem, 1em);
+  font-size: var(--control-fs);
   min-block-size: var(--control-h);
   border: 1px solid transparent;
   border-radius: 0.4em;
