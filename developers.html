@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+
+  <title>Developers | Alex Yakir</title>
+  <meta name="description" content="Everything by Alex Yakir that developers and AI agents can use: an MCP server for CSS shadows, an npm package of React components, and agent skills.">
+  <link rel="canonical" href="https://alexyakir.com/developers">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'self'; img-src 'self'; base-uri 'self'">
+
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css?v=152">
+  <link rel="stylesheet" href="/pages.css?v=1">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "url": "https://alexyakir.com/developers",
+    "name": "Developers",
+    "description": "Everything by Alex Yakir that developers and AI agents can use: an MCP server for CSS shadows, an npm package of React components, and agent skills.",
+    "inLanguage": "en",
+    "isPartOf": {
+      "@id": "https://alexyakir.com/#website"
+    },
+    "about": {
+      "@id": "https://alexyakir.com/#person"
+    }
+  }
+  </script>
+
+  <script>
+    (function () {
+      var stored = null;
+      try { stored = localStorage.getItem("theme"); } catch (e) {}
+      document.documentElement.setAttribute("data-theme", stored || "dark");
+    })();
+  </script>
+</head>
+<body class="workbench page">
+
+  <div class="ruler" aria-hidden="true"></div>
+
+  <main class="cv">
+
+    <a class="page__home" href="/">Alex Yakir</a>
+
+    <h1 class="page__title">Developers</h1>
+    <p class="cv-entry__body">What I made that you, or your AI agent, can use in code. All of it is free and none of it needs a key or an account.</p>
+
+    <div class="cv-body">
+
+      <section class="cv-entry" id="shadow-stack-mcp">
+        <h2 class="cv-entry__head"><span class="cv-entry__title">Shadow Stack: MCP server</span></h2>
+        <p class="cv-entry__body">Your AI app can ask Shadow Stack for CSS shadows that match each other. Add this to its MCP settings:</p>
+        <pre class="page__code"><code>{
+  "mcpServers": {
+    "shadow-stack": {
+      "type": "http",
+      "url": "https://shadowstack.alexyakir.com/mcp"
+    }
+  }
+}</code></pre>
+        <ul class="page__list cv-entry__body">
+          <li><code>list_shadow_sets</code>: the ready-made sets, and how each one looks</li>
+          <li><code>get_shadow_set</code>: the CSS of one set</li>
+          <li><code>create_shadow_set</code>: a new set from a light position, a strength and a color</li>
+        </ul>
+        <p class="cv-entry__body">Then ask for something like “give these cards warm shadows, with the light at the top left”.</p>
+      </section>
+
+      <section class="cv-entry" id="functional-ui-kit">
+        <h2 class="cv-entry__head"><span class="cv-entry__title">Functional UI Kit: npm package</span></h2>
+        <p class="cv-entry__body">16 React components with a matching Figma library. The CSS variables and the Figma variables have the same names. It needs React 18.</p>
+        <pre class="page__code"><code>npm install functional-ui-kit</code></pre>
+        <pre class="page__code"><code>import 'functional-ui-kit/style';
+import { FuiButton }
+  from 'functional-ui-kit/fui-button';
+
+&lt;FuiButton
+  label="Save"
+  hierarchy="primary"
+  onClick={save}
+/&gt;</code></pre>
+        <p class="cv-entry__body"><a href="https://alexyakir.github.io/functional-ui-kit/">Try every component</a>, or read <a href="https://github.com/alexyakir/functional-ui-kit">the source</a>.</p>
+      </section>
+
+      <section class="cv-entry" id="skills">
+        <h2 class="cv-entry__head"><span class="cv-entry__title">Skills for coding agents</span></h2>
+        <p class="cv-entry__body">A skill is a page of instructions that a coding agent, such as Claude Code or Cursor, reads before it does a task.</p>
+        <ul class="page__list cv-entry__body">
+          <li><a href="/.well-known/agent-skills/shadow-stack-css/SKILL.md">Matching CSS shadows</a>: which surface gets which shadow</li>
+          <li><a href="/.well-known/agent-skills/functional-ui-kit/SKILL.md">Functional UI Kit</a>: how to install, use and theme it</li>
+        </ul>
+      </section>
+
+      <section class="cv-entry" id="this-site">
+        <h2 class="cv-entry__head"><span class="cv-entry__title">This website</span></h2>
+        <p class="cv-entry__body">The homepage is also <a href="/index.md">one Markdown file</a>, with a short version in <a href="/llms.txt">llms.txt</a>. In a browser that supports WebMCP, an agent can list the projects, show one, switch the theme and fill in the form for updates.</p>
+        <p class="cv-entry__body">The code is on <a href="https://github.com/alexyakir/alexyakir.com">GitHub</a>.</p>
+      </section>
+
+    </div>
+
+  </main>
+</body>
+</html>

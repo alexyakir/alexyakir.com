@@ -21,6 +21,13 @@ This is the short version. The whole site in Markdown is at [index.md](https://a
 - [Skill: Functional UI Kit](https://alexyakir.com/.well-known/agent-skills/functional-ui-kit/SKILL.md): how to install, use and theme the components. The [npm package](https://www.npmjs.com/package/functional-ui-kit) is `functional-ui-kit`.
 - In a browser with WebMCP, the page at https://alexyakir.com/ has its own tools: list the projects, read the profile, show a section, switch the theme, and fill in the form for updates.
 
+## Pages
+
+- [Developers](https://alexyakir.com/developers): how to add the MCP server, the npm package and the skills
+- [About](https://alexyakir.com/about)
+- [Contact](https://alexyakir.com/contact)
+- [Privacy](https://alexyakir.com/privacy): what the site records
+
 ## Projects
 
 - [Functional UI Kit](https://functional-ui-kit.com/): Award-winning design system. Free React components and a matching Figma library.

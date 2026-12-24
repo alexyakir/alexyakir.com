@@ -1,0 +1,43 @@
+/* The small pages next to the homepage: about, contact, privacy, developers.
+   They use the homepage's type, color and spacing (style.css), and stay still:
+   the opening belongs to the homepage. */
+
+.page :is(.cv-entry__head, .cv-entry__body, .ruler) { animation: none; }
+
+.page__home {
+  display: inline-block;
+  color: var(--text-lit);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.page__title {
+  margin-block-start: calc(2 * var(--line));
+  color: var(--text-lit);
+  font-weight: 800;
+}
+
+.page__title + .cv-entry__body { color: color-mix(in srgb, var(--text-lit) 85%, transparent); }
+
+.page .cv-body { margin-top: calc(2 * var(--line)); }
+.page .cv-entry + .cv-entry { margin-top: calc(2 * var(--line)); }
+
+/* Long links may wrap here, where a line can hold little else. */
+.page .cv-entry__body a { white-space: normal; }
+
+.page__list {
+  padding: 0;
+  list-style: none;
+}
+
+.page__list li + li { margin-block-start: calc(var(--line) / 2); }
+
+.page__code {
+  margin-block: calc(var(--line) / 2);
+  padding: calc(var(--line) / 2) 0.8em;
+  overflow-x: auto;
+  color: var(--text-lit);
+  background: color-mix(in srgb, var(--text-lit) 8%, transparent);
+  border-radius: 0.5em;
+  font: 0.8em / 1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
