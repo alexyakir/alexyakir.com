@@ -11,7 +11,9 @@
 // No particle is ever made up, moved unseen or hidden: whatever floats came
 // out of the face, and is on its way from or to its place there.
 //
-// A particle is the same solid square on the face and off it.
+// A particle is the same solid square on the face and off it. On the face all
+// are fully lit. Off it each has its own lightness, most of them dim and a few
+// bright, and it gets there and back gradually.
 //
 // Two canvases. The portrait canvas sits in the page and is only redrawn when
 // a particle leaves or lands, so the face scrolls like any picture. The field
@@ -58,6 +60,13 @@ const REACTION_S = [0, 0.45];
 const PULL_STRENGTH = [4, 9.5];
 const CURVE = 1.6;
 
+// Lightness off the face, from 0 (the page color) to 1 (fully lit).
+const LIGHT = [0.1, 0.95];
+const FEW_ARE_BRIGHT = 2.6;
+const DIMMING_SPEED = 1.6;
+const LIGHTING_SPEED = 2.6;
+const SHADES = 32;
+
 const CALM_FRAME_MS = 30;
 const CALM_SPEED = 45;
 const OFF_SCREEN_PX = 6;
@@ -66,6 +75,14 @@ const between = (min, max) => min + Math.random() * (max - min);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 // Random numbers that gather around zero, so most are small and a few large.
 const bell = () => Math.random() + Math.random() + Math.random() - 1.5;
+
+// The colors from the page color to the ink, as solid colors.
+function makeShades() {
+  const { color, backgroundColor } = getComputedStyle(document.body);
+  const [page, ink] = [backgroundColor, color].map((text) => text.match(/[\d.]+/g).slice(0, 3).map(Number));
+  return Array.from({ length: SHADES + 1 }, (_, i) =>
+    `rgb(${page.map((from, c) => Math.round(from + (ink[c] - from) * (i / SHADES))).join(", ")})`);
+}
 
 // Reads which squares of the drawing are filled. The image is the only copy
 // of the drawing.
@@ -105,7 +122,7 @@ async function startPixels() {
   if (!faceContext || !fieldContext) return;
 
   let art = arts[root.dataset.theme] ?? arts.dark;
-  let ink = "";
+  let shades = [];
   let cell = 1;
   let faceLeft = 0;
   let faceDocTop = 0;
@@ -180,6 +197,7 @@ async function startPixels() {
     p.floatY += homeY(p) * p.depth;
     p.x = p.floatX;
     p.y = p.floatY;
+    p.lit = p.light;
   }
 
   // Sent off to one side, so it curves in instead of flying a straight line.
@@ -194,6 +212,7 @@ async function startPixels() {
 
   function land(p) {
     p.state = "home";
+    p.lit = 1;
     faceStale = true;
   }
 
@@ -213,6 +232,7 @@ async function startPixels() {
     const airY = Math.cos(p.floatX * 0.009 - seconds * 0.33 + p.drag * 7) * AIR_REACH_PX;
     p.vx = (p.floatX + airX - p.x) * p.drag;
     p.vy = (p.floatY + airY - p.y) * p.drag;
+    p.lit += (p.light - p.lit) * (1 - Math.exp(-dt * DIMMING_SPEED));
     p.x += (p.floatX + airX - p.x) * settle;
     p.y += (p.floatY + airY - p.y) * settle;
   }
@@ -227,6 +247,7 @@ async function startPixels() {
       land(p);
       return;
     }
+    p.lit += (1 - p.lit) * (1 - Math.exp(-dt * LIGHTING_SPEED));
     const strength = p.strength * Math.min(1, 0.2 + p.age * 1.1);
     const slowing = Math.exp(-2 * p.grip * strength * dt);
     p.vx = (p.vx + dx * strength * strength * dt) * slowing;
@@ -240,7 +261,7 @@ async function startPixels() {
   function drawFace() {
     faceStale = false;
     faceContext.clearRect(0, 0, face.width, face.height);
-    faceContext.fillStyle = ink;
+    faceContext.fillStyle = shades[SHADES];
     const square = cell * scale;
     for (const { state, home } of pixels) {
       if (state !== "home") continue;
@@ -253,12 +274,12 @@ async function startPixels() {
   function drawField() {
     for (const [x, y, size] of painted) fieldContext.clearRect(x, y, size, size);
     painted = [];
-    fieldContext.fillStyle = ink;
     const size = Math.max(1, Math.round(cell * scale));
     for (const p of pixels) {
       if (p.state === "home" || p.y < -OFF_SCREEN_PX || p.y > fieldH) continue;
       const x = Math.round(p.x * scale);
       const y = Math.round(p.y * scale);
+      fieldContext.fillStyle = shades[Math.round(p.lit * SHADES)];
       fieldContext.fillRect(x, y, size, size);
       painted.push([x, y, size]);
     }
@@ -322,6 +343,8 @@ async function startPixels() {
         floatY: 0,
         driftX: 0,
         driftY: 0,
+        light: LIGHT[0] + (LIGHT[1] - LIGHT[0]) * Math.random() ** FEW_ARE_BRIGHT,
+        lit: 1,
         // Most take little of the edge's speed, a few take a lot.
         bounce: BOUNCE[0] + (BOUNCE[1] - BOUNCE[0]) * Math.random() ** 2.2,
         slowest: between(...SLOWEST_THROW),
@@ -340,7 +363,7 @@ async function startPixels() {
   function useTheme() {
     const floating = pixels.filter((p) => p.state !== "home");
     art = arts[root.dataset.theme] ?? arts.dark;
-    ink = getComputedStyle(root).getPropertyValue("--ink").trim();
+    shades = makeShades();
     pixels = makePixels();
     const scattered = pixels.filter((p) => homeY(p) < 0);
     scattered.forEach(startScattered);
@@ -350,8 +373,8 @@ async function startPixels() {
         .filter((p) => p.isFar === isFar)
         .slice(0, before.length)
         .forEach((p, i) => {
-          const { x, y, floatX, floatY, depth } = before[i];
-          Object.assign(p, { x, y, floatX, floatY, depth });
+          const { x, y, floatX, floatY, depth, light, lit } = before[i];
+          Object.assign(p, { x, y, floatX, floatY, depth, light, lit });
         });
     }
     faceStale = true;
@@ -393,6 +416,8 @@ async function startPixels() {
   const resized = new ResizeObserver(measure);
   resized.observe(field);
   resized.observe(document.body);
+  // The words move a little during the opening, so measure once they rest.
+  Promise.allSettled(document.getAnimations().map((animation) => animation.finished)).then(measure);
 
   new MutationObserver(useTheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 

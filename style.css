@@ -3,7 +3,9 @@
   --ink:         #0a0a0a;
   --ink-strong:  #000;
   --blue:        #2563eb;
-  --surface:     #ffffff;
+  /* Paper, a little darker than white. The light portrait is only shadows, so
+     the page is its skin. */
+  --surface:     #f4f3ef;
   /* Running text and titles: a desaturated dark slate on the light page,
      plain white on the dark one. */
   --text-lit:    #2c3653;
@@ -228,6 +230,11 @@ html {
   border-radius: 2.8%;
   overflow: hidden;
 }
+
+/* The light screenshot is drawn on white. Multiplied over the page color, its
+   white becomes the page. */
+#functional-ui-kit .cv-entry__stage { background: var(--surface); }
+#functional-ui-kit .cv-entry__shot--light { mix-blend-mode: multiply; }
 
 #easysizes .cv-entry__stage {
   border-radius: 18px;
@@ -570,11 +577,11 @@ a:focus-visible {
 /* Floating social bar. My links as icons, fixed to the bottom of the
    screen. */
 .social-bar {
-  /* The icons are drawn square by square on a 20px grid, solid like the portrait, so
-     they only stay sharp at 20px, on every screen. Spacing stays on a 2px
-     line. */
+  /* The icons are drawn on Chunk's 16px square with 2px gaps. They are sharp
+     when one of those 16 steps is a whole number of screen pixels, so 16px
+     with a mouse and the sizes below on a touch screen. */
   --stroke: 2px;
-  --icon: 20px;
+  --icon: 16px;
   /* The plate's corner is the tile's corner plus the gap between them, so
      every hover, press and focus tile sits concentric inside the plate. */
   --plate-inset: calc(var(--stroke) * 2);
@@ -621,8 +628,8 @@ a:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(var(--icon) + var(--stroke) * 8);
-  height: calc(var(--icon) + var(--stroke) * 8);
+  width: 36px;
+  height: 36px;
   border-radius: var(--tile-radius);
   color: var(--ink);
   text-decoration: none;
@@ -666,7 +673,7 @@ a:focus-visible {
   flex: none;
 }
 
-/* Light plate is the page white. Dark plate is a step above the #0a0a0a
+/* Light plate is white, a step above the paper. Dark plate is a step above the #0a0a0a
    page, enough to read as a tile without a gray frame. */
 /* Murky frosted glass: Josh Comeau's frosted glass (a heavy blur, dimmed
    and saturated, with a lit top edge) under a fine SVG noise grain, the
@@ -703,6 +710,8 @@ a:focus-visible {
    centered in it and softer corners on the plate and its tiles. */
 @media (pointer: coarse) {
   .social-bar {
+    /* Three screen pixels a step on a 2x screen. */
+    --icon: 24px;
     --tile-radius: 8px;
     /* Half the empty space in a button, so the plate's edge sits as far
        from the first and last icon as the icons sit from each other. */
@@ -730,6 +739,11 @@ a:focus-visible {
     width: 100%;
     height: 100%;
   }
+}
+
+/* Four screen pixels a step on a 3x screen. */
+@media (pointer: coarse) and (min-resolution: 3dppx) {
+  .social-bar { --icon: calc(64px / 3); }
 }
 
 /* At the screen edges the page blurs and fades into the page color, like
@@ -808,6 +822,72 @@ a:focus-visible {
   mask-image: linear-gradient(to top, #000 calc(var(--hidden) + var(--fade) * 0), transparent calc(var(--hidden) + var(--fade) * 0.12));
 }
 
+/* Opening. Everything arrives the same way, one after the other from the top:
+   it fades in while it rises a little and comes into focus. It is all CSS, so
+   it starts with the first paint and needs no script. The blurred strip at
+   the bottom and the page color are simply there from the start, and the bar
+   rises out of the strip. */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --arrive: cubic-bezier(0.22, 1, 0.36, 1); }
+
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes come-into-focus {
+    from { opacity: 0; filter: blur(6px); transform: translateY(0.45em); }
+  }
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+  @keyframes rise { from { transform: translateY(14px); } }
+  @keyframes rise-from-below {
+    from { transform: translateY(calc(100% + 120px + env(safe-area-inset-bottom, 0px))); }
+  }
+  @keyframes uncover { to { opacity: 0; visibility: hidden; } }
+  @keyframes uncover-now { to { opacity: 0; visibility: hidden; } }
+
+  /* The portrait only fades. Moving it would put its squares between pixels. */
+  .portrait { animation: fade-in 900ms ease-out backwards; }
+  .ruler { animation: fade-in 1400ms ease-out backwards; }
+  .cv-id__name { animation: come-into-focus 800ms var(--arrive) 120ms backwards; }
+
+  .cv-id__word {
+    display: inline-block;
+    animation: come-into-focus 800ms var(--arrive) calc(240ms + 65ms * var(--nth)) backwards;
+  }
+
+  .cv-entry { --turn: 860ms; }
+  .cv-entry:nth-child(1) { --turn: 660ms; }
+  .cv-entry:nth-child(2) { --turn: 760ms; }
+
+  .cv-entry__head,
+  .cv-entry__body,
+  .cv-clients,
+  .signup { animation: rise-in 900ms var(--arrive) var(--turn) backwards; }
+
+  /* Fading a video makes iOS Safari stop it, so the picture box moves but
+     stays opaque. A sheet of the page color lies over it and fades away once
+     the picture has loaded (is-ready is set in script.js), or after a few
+     seconds in any case. */
+  .cv-entry__stage { animation: rise 900ms var(--arrive) var(--turn) backwards; }
+  .cv-entry__stage::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: -1px;
+    background: var(--surface);
+    pointer-events: none;
+    animation: uncover 900ms ease-out 4s forwards;
+  }
+  .cv-entry__stage.is-ready::after {
+    animation: uncover-now 900ms ease-out var(--wait, 0ms) forwards;
+  }
+
+  .social-bar { animation: rise-from-below 1100ms var(--arrive) 420ms backwards; }
+}
+
+@media print {
+  .cv-entry__stage::after { display: none; }
+}
+
 /* One shared label for the whole bar. The window slides and resizes onto
    the hovered icon; the word strip moves the other way by the same easing,
    so the label feels planted in space and the window reveals it. */
@@ -871,8 +951,8 @@ a:focus-visible {
 
 .social-bar__tip-mark {
   display: block;
-  width: 12px;
-  height: 12px;
+  width: 8px;
+  height: 8px;
   flex: none;
 }
 

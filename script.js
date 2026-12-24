@@ -58,6 +58,37 @@ syncEntryVideos();
 window.addEventListener("touchstart", syncEntryVideos, { capture: true, passive: true });
 window.addEventListener("pointerdown", syncEntryVideos, { capture: true, passive: true });
 
+// Each picture is under a sheet of the page color until it has loaded, so it
+// fades in instead of popping in. The opening gives every entry its turn; a
+// picture that is ready sooner waits for it.
+(() => {
+  if (reduced) return;
+  function whenLoaded(medium) {
+    return new Promise((resolve) => {
+      let picture = medium;
+      if (medium.tagName === "VIDEO") {
+        if (medium.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return resolve();
+        medium.addEventListener("loadeddata", resolve, { once: true });
+        picture = new Image();
+        picture.src = medium.poster;
+      }
+      if (picture.complete) return resolve();
+      picture.addEventListener("load", resolve, { once: true });
+      picture.addEventListener("error", resolve, { once: true });
+    });
+  }
+  for (const stage of document.querySelectorAll(".cv-entry__stage")) {
+    const theme = root.dataset.theme === "light" ? "light" : "dark";
+    const medium = stage.querySelector(`[class*="--${theme}"]`) ?? stage.querySelector("img, video");
+    whenLoaded(medium).then(() => {
+      const rise = stage.getAnimations().find((animation) => animation.animationName === "rise");
+      const wait = rise ? rise.effect.getTiming().delay - rise.currentTime : 0;
+      stage.style.setProperty("--wait", `${Math.max(0, wait)}ms`);
+      stage.classList.add("is-ready");
+    });
+  }
+})();
+
 // Recent experience. Hovering, focusing or tapping a logo shows what I did
 // for that team in one small label above it. The label is shared, so moving
 // across the grid slides it from logo to logo.
