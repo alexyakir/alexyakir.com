@@ -114,9 +114,12 @@ async function startPixels() {
   const images = Object.fromEntries(
     [...portrait.querySelectorAll("img")].map((image) => [image.dataset.theme, image]));
   // The image for the other theme is not displayed, so load both explicitly.
-  await Promise.all(Object.values(images).map((image) => image.decode()));
-  const arts = Object.fromEntries(
-    Object.entries(images).map(([theme, image]) => [theme, readArt(image)]));
+  async function readArts() {
+    await Promise.all(Object.values(images).map((image) => image.decode()));
+    return Object.fromEntries(
+      Object.entries(images).map(([theme, image]) => [theme, readArt(image)]));
+  }
+  let arts = await readArts();
 
   const face = document.createElement("canvas");
   face.className = "portrait__pixels";
@@ -296,6 +299,8 @@ async function startPixels() {
 
   function frame(now) {
     requestAnimationFrame(frame);
+    // Zoomed, or moved to another screen.
+    if ((window.devicePixelRatio || 1) !== scale) measure();
     const scrollY = Math.max(0, window.scrollY);
     const scrolled = scrollY - lastScrollY;
     if (calm && !scrolled && now - last < CALM_FRAME_MS) return;
@@ -391,8 +396,19 @@ async function startPixels() {
     faceStale = true;
   }
 
+  // Makes a square a whole number of screen pixels, also on screens where the
+  // size in style.css is not.
+  function fitCell() {
+    const density = window.devicePixelRatio || 1;
+    portrait.style.removeProperty("--cell");
+    const wanted = parseFloat(getComputedStyle(portrait).getPropertyValue("--cell"));
+    const fitted = Math.max(1, Math.round(wanted * density)) / density;
+    if (Math.abs(fitted - wanted) > 0.001) portrait.style.setProperty("--cell", `${fitted}px`);
+  }
+
   function measure() {
-    scale = Math.min(3, window.devicePixelRatio || 1);
+    fitCell();
+    scale = window.devicePixelRatio || 1;
     const box = portrait.getBoundingClientRect();
     faceLeft = box.left + window.scrollX;
     faceDocTop = box.top + window.scrollY;
@@ -429,6 +445,16 @@ async function startPixels() {
   resized.observe(document.body);
   // The words move a little during the opening, so measure once they rest.
   Promise.allSettled(document.getAnimations().map((animation) => animation.finished)).then(measure);
+
+  // The window moved to a screen that takes the other drawing.
+  for (const image of Object.values(images)) {
+    image.addEventListener("load", async () => {
+      arts = await readArts();
+      art = arts[root.dataset.theme] ?? arts.dark;
+      measure();
+      useTheme();
+    });
+  }
 
   new MutationObserver(useTheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 

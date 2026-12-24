@@ -98,20 +98,33 @@ html {
   color: var(--text-lit);
 }
 
-/* The portrait is drawn on a 40 by 60 grid. Every grid square is a whole
-   number of px, so the squares stay sharp and all come out the same size. */
+/* The portrait is drawn on a 48 by 72 grid of 1px squares. Phones have sharper
+   screens, so there the squares are smaller and the drawing has more of them:
+   66 by 98. A square is always a whole number of screen pixels, so all are
+   sharp and the same size. pixels.js sees to that on less common screens. */
 .portrait {
   --cell: 1px;
+  --cols: 48;
+  --rows: 72;
   position: relative;
   display: block;
-  width: calc(40 * var(--cell));
-  height: calc(60 * var(--cell));
+  width: calc(var(--cols) * var(--cell));
+  height: calc(var(--rows) * var(--cell));
   margin-block-end: var(--line);
   padding: 0;
   background: none;
   border: 0;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The same condition picks the finer drawing in index.html. */
+@media (min-resolution: 2.5dppx), (-webkit-min-device-pixel-ratio: 2.5) {
+  .portrait {
+    --cell: 0.66667px;
+    --cols: 66;
+    --rows: 98;
+  }
 }
 
 /* The face is small, so the area that takes a tap or a hover is larger. */
