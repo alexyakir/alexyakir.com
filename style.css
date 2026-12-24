@@ -98,14 +98,14 @@ html {
   color: var(--text-lit);
 }
 
-/* The portrait is drawn on a 17 by 23 grid. Every grid square is a whole
+/* The portrait is drawn on a 26 by 36 grid. Every grid square is a whole
    number of px, so the squares stay sharp and all come out the same size. */
 .portrait {
-  --cell: 3px;
+  --cell: 2px;
   position: relative;
   display: block;
-  width: calc(17 * var(--cell));
-  height: calc(23 * var(--cell));
+  width: calc(26 * var(--cell));
+  height: calc(36 * var(--cell));
   margin-block-end: var(--line);
   padding: 0;
   background: none;
@@ -145,14 +145,25 @@ html {
 /* The loose pixels (see pixels.js). Fixed behind the page. It stops short of
    the blurred strip at the bottom, so the blur never has to be redrawn
    because a pixel moved under it. */
-.pixel-field {
+.pixel-field,
+.pixel-edge {
   position: fixed;
-  z-index: 0;
   top: 0;
   left: 0;
   width: 100%;
-  height: calc(100% - 150px);
   pointer-events: none;
+}
+
+.pixel-field {
+  z-index: 0;
+  height: calc(100% - 150px);
+}
+
+/* The pixels that the top edge of the screen has swept up. In front of the
+   page, so pictures scroll away behind them. */
+.pixel-edge {
+  z-index: 3;
+  height: 160px;
 }
 
 /* Tick marks to the left of the column, or on the edge of the screen when
