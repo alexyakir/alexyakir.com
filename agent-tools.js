@@ -42,7 +42,7 @@ const tools = [
   {
     name: "list_projects",
     description:
-      "List the products Alex Yakir designed and built, each with a description, its links, and the section of this page that shows it.",
+      "List Alex Yakir's projects, each with a description, its links, and the section of this page that shows it.",
     inputSchema: { type: "object", properties: {} },
     annotations: { readOnlyHint: true },
     async execute(_input, { signal } = {}) {

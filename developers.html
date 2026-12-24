@@ -55,15 +55,10 @@
 
       <section class="cv-entry" id="shadow-stack-mcp">
         <h2 class="cv-entry__head"><span class="cv-entry__title">Shadow Stack: MCP server</span></h2>
-        <p class="cv-entry__body">Your AI app can ask Shadow Stack for CSS shadows that match each other. Add this to its MCP settings:</p>
-        <pre class="page__code"><code>{
-  "mcpServers": {
-    "shadow-stack": {
-      "type": "http",
-      "url": "https://shadowstack.alexyakir.com/mcp"
-    }
-  }
-}</code></pre>
+        <p class="cv-entry__body">Your AI app can ask Shadow Stack for CSS shadows that match each other. In Claude Code, run this:</p>
+        <pre class="page__code"><code>claude mcp add --transport http \
+  shadow-stack https://shadowstack.alexyakir.com/mcp</code></pre>
+        <p class="cv-entry__body">In another app that supports MCP, add that address as a remote server. It has three tools:</p>
         <ul class="page__list cv-entry__body">
           <li><code>list_shadow_sets</code>: the ready-made sets, and how each one looks</li>
           <li><code>get_shadow_set</code>: the CSS of one set</li>
@@ -90,7 +85,7 @@ import { FuiButton }
 
       <section class="cv-entry" id="skills">
         <h2 class="cv-entry__head"><span class="cv-entry__title">Skills for coding agents</span></h2>
-        <p class="cv-entry__body">A skill is a page of instructions that a coding agent, such as Claude Code or Cursor, reads before it does a task.</p>
+        <p class="cv-entry__body">A skill is a page of instructions that a coding agent, such as Claude Code, reads before it does a task.</p>
         <ul class="page__list cv-entry__body">
           <li><a href="/.well-known/agent-skills/shadow-stack-css/SKILL.md">Matching CSS shadows</a>: which surface gets which shadow</li>
           <li><a href="/.well-known/agent-skills/functional-ui-kit/SKILL.md">Functional UI Kit</a>: how to install, use and theme it</li>
