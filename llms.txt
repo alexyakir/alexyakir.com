@@ -17,13 +17,14 @@ This is the short version. The whole site in Markdown is at [index.md](https://a
 ## Tools and instructions for agents
 
 - [Shadow Stack MCP server](https://shadowstack.alexyakir.com/mcp): Streamable HTTP, no key. Lists sets of matching CSS shadows, returns their CSS, and computes new ones from a light position.
+- [Shadow Stack API](https://shadowstack.alexyakir.com/openapi.json): the same answers from a plain web address, as JSON. No key.
 - [Skill: matching CSS shadows](https://alexyakir.com/.well-known/agent-skills/shadow-stack-css/SKILL.md): how to add them to a project.
 - [Skill: Functional UI Kit](https://alexyakir.com/.well-known/agent-skills/functional-ui-kit/SKILL.md): how to install, use and theme the components. The [npm package](https://www.npmjs.com/package/functional-ui-kit) is `functional-ui-kit`.
 - In a browser with WebMCP, the page at https://alexyakir.com/ has its own tools: list the projects, read the profile, show a section, switch the theme, and fill in the form for updates.
 
 ## Pages
 
-- [Developers](https://alexyakir.com/developers): how to add the MCP server, the npm package and the skills
+- [Developers](https://alexyakir.com/developers): how to use the MCP server, the API, the npm package and the skills
 - [About](https://alexyakir.com/about)
 - [Contact](https://alexyakir.com/contact)
 - [Privacy](https://alexyakir.com/privacy): what the site records

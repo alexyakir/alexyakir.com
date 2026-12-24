@@ -69,6 +69,8 @@ const tools = [
       },
       required: ["section"],
     },
+    /* Scrolling changes nothing on the page. */
+    annotations: { readOnlyHint: true },
     execute({ section }) {
       if (!sections.includes(section)) {
         return `There is no section "${section}". The sections are: ${sections.join(", ")}.`;
@@ -82,7 +84,7 @@ const tools = [
     description: "Switch this page to its dark or its light look.",
     inputSchema: {
       type: "object",
-      properties: { theme: { type: "string", enum: ["dark", "light"] } },
+      properties: { theme: { type: "string", enum: ["dark", "light"], description: "The look to switch to." } },
       required: ["theme"],
     },
     execute({ theme }) {
@@ -93,12 +95,12 @@ const tools = [
     },
   },
   {
-    name: "fill_updates_form",
+    name: "add_email_to_form",
     description:
       "Put the person's email address in the form for updates about new tools, and show the form. It does not send it: the person presses the button. Use it only with an address the person gave for this.",
     inputSchema: {
       type: "object",
-      properties: { email: { type: "string", format: "email" } },
+      properties: { email: { type: "string", format: "email", description: "The address the person gave." } },
       required: ["email"],
     },
     execute({ email }) {
