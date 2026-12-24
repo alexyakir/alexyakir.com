@@ -105,6 +105,44 @@ window.addEventListener("pointerdown", syncEntryVideos, { capture: true, passive
   }
 })();
 
+// On a phone, no paragraph of an entry ends on a short last line. CSS asks for
+// this too (text-wrap: balance), but Safari on the iPhone left some of them
+// uneven. So each paragraph gets the narrowest width that still takes the same
+// number of lines, which evens the lines out in any browser.
+(() => {
+  const phone = window.matchMedia("(max-width: 540px)");
+  const paragraphs = [...document.querySelectorAll(".cv-entry__body")].flatMap((body) => {
+    const beats = body.querySelectorAll(".cv-entry__beat");
+    return beats.length ? [...beats] : [body];
+  });
+
+  function evenOut(paragraph) {
+    paragraph.style.maxWidth = "";
+    if (!phone.matches) return;
+    const height = paragraph.offsetHeight;
+    if (height < parseFloat(getComputedStyle(paragraph).lineHeight) * 1.5) return;
+    let fits = Math.ceil(paragraph.getBoundingClientRect().width);
+    const unbroken = [...paragraph.querySelectorAll("a, .keep-together")];
+    let tooNarrow = Math.max(0, ...unbroken.map((part) => Math.ceil(part.getBoundingClientRect().width) - 1));
+    while (fits - tooNarrow > 1) {
+      const width = Math.floor((fits + tooNarrow) / 2);
+      paragraph.style.maxWidth = `${width}px`;
+      if (paragraph.offsetHeight > height) tooNarrow = width;
+      else fits = width;
+    }
+    paragraph.style.maxWidth = `${fits}px`;
+  }
+
+  let evenedAt = 0;
+  function evenAll() {
+    if (window.innerWidth === evenedAt) return;
+    evenedAt = window.innerWidth;
+    paragraphs.forEach(evenOut);
+  }
+  evenAll();
+  window.addEventListener("resize", evenAll);
+})();
+
 // Recent experience. Hovering, focusing or tapping a logo shows what I did
 // for that team in one small label above it. The label is shared, so moving
 // across the grid slides it from logo to logo.
