@@ -54,8 +54,8 @@ const AIR_REACH_PX = 5;
 // Going back. SHAKE_PX and this together stay below the portrait's distance
 // from the top of the page, so at the top every particle is home.
 const CLEAR_OF_EDGE_PX = [6, 32];
-const REACTION_S = [0, 0.7];
-const PULL_STRENGTH = [3, 7.5];
+const REACTION_S = [0, 0.45];
+const PULL_STRENGTH = [4, 9.5];
 const CURVE = 1.6;
 
 const CALM_FRAME_MS = 30;
