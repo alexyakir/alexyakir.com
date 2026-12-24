@@ -2,10 +2,14 @@
 // one, with its own place in the face. While the face is on screen they are
 // all in place and nothing floats.
 //
-// As the page scrolls down, the top edge of the screen hits the face. The
-// particles it touches scatter and keep drifting, as they would in space. Most
-// of them leave the screen, and a few keep floating on it. Scrolling back up,
-// each particle flies back to its place once that place is clear of the edge.
+// As the page scrolls down, the top edge of the screen hits the face. Each
+// particle leaves from its own place at the moment the edge gets to it. How
+// fast the page was moving decides how hard it is thrown, and so how far it
+// gets before it starts to float. Scrolling back up, it returns to its place
+// once that is clear of the edge.
+//
+// No particle is ever made up, moved unseen or hidden: whatever floats came
+// out of the face, and is on its way from or to its place there.
 //
 // A particle is the same solid square on the face and off it.
 //
@@ -20,29 +24,35 @@ const portrait = document.querySelector(".portrait");
 const words = document.querySelectorAll(".cv-id__name, .cv-id__line, .cv-entry__head, .cv-entry__body, .cv-clients, .signup");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-// How many keep floating on the screen after the rest have drifted off it.
-const STAYING = { min: 30, max: 130, screenAreaEach: 10000 };
+// Particles far away hardly follow the page's scroll, so they stay on the
+// screen for the whole page. The others are close, and leave with the page.
+const FAR = { min: 40, max: 150, screenAreaEach: 9000 };
+const FAR_DEPTH = [0, 0.05];
+const NEAR_DEPTH = [0.3, 0.95];
 
-// The hit, in px and seconds. It reaches a little ahead of the edge, so the
-// face breaks up unevenly instead of along a straight line. Few particles get
-// thrown hard and most only a little.
-const HIT_REACH_PX = 26;
-const THROW_SPEED = [12, 330];
-const THROW_FROM_SCROLL = 0.35;
-const SCROLL_SPEED_MAX = 1400;
-const DRAG = [0.7, 2.4];
+// The hit, in px and seconds. A particle bounces off the edge with a share of
+// the edge's speed. What it is thrown with, divided by its drag, is how far it
+// gets.
+const EDGE_SPEED_MAX = 2200;
+const EDGE_SPEED_SMOOTHING = 0.4;
+const BOUNCE = [0.12, 1.5];
+const SLOWEST_THROW = [20, 170];
+const FAR_THROW = 2;
+const DRAG = [1.1, 2.8];
+const SPREAD = 1.1;
+// A hard hit also shakes loose particles just ahead of the edge.
+const SHAKE_PX = 16;
 
-// The drift that is left once the throw wears off.
-const STAYING_SPEED = [2, 9];
-const LEAVING_SPEED = [9, 42];
-const AIR_SPEED = 3;
+// Floating. No particle settles on words, where it would read as a typo. One
+// that would is thrown another way and a bit further.
+const WORDS_CLEARANCE_PX = 6;
+const AIM_TRIES = 8;
+const AIM_FURTHER = 1.22;
+const DRIFT_SPEED = [1, 6];
+const AIR_REACH_PX = 5;
 
-// How much of the page's scroll a scattered particle follows.
-const STAYING_DEPTH = [0.04, 0.3];
-const LEAVING_DEPTH = [0.25, 0.9];
-
-// Going back. HIT_REACH_PX and this together stay below the portrait's
-// distance from the top of the page, so at the top every particle is home.
+// Going back. SHAKE_PX and this together stay below the portrait's distance
+// from the top of the page, so at the top every particle is home.
 const CLEAR_OF_EDGE_PX = [6, 32];
 const REACTION_S = [0, 0.7];
 const PULL_STRENGTH = [3, 7.5];
@@ -51,7 +61,6 @@ const CURVE = 1.6;
 const CALM_FRAME_MS = 30;
 const CALM_SPEED = 45;
 const OFF_SCREEN_PX = 6;
-const WORDS_CLEARANCE_PX = 4;
 
 const between = (min, max) => min + Math.random() * (max - min);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -104,68 +113,83 @@ async function startPixels() {
   let fieldH = 0;
   let scale = 1;
   let faceStale = true;
-  let wordBoxes = [];
   let painted = [];
+  let wordBoxes = [];
   let lastScrollY = Math.max(0, window.scrollY);
   let last = 0;
   let calm = true;
+  let edgeSpeed = 0;
   let pixels = [];
 
   const homeX = (p) => faceLeft + p.home.x * cell;
   const homeY = (p) => faceDocTop - lastScrollY + p.home.y * cell;
-  const isHit = (p) => homeY(p) < p.reach;
-  const isClear = (p) => homeY(p) > p.reach + p.clearance;
+  const isClear = (p) => homeY(p) > SHAKE_PX + p.clearance;
 
   // ── Changing state ──────────────────────────────────────────────────────
 
-  function setDrift(p, angle) {
-    const speed = between(...(p.stays ? STAYING_SPEED : LEAVING_SPEED));
-    p.driftX = Math.cos(angle) * speed;
-    p.driftY = Math.sin(angle) * speed;
+  function isOnWords(x, y) {
+    const docY = y + lastScrollY;
+    return wordBoxes.some((box) => x > box.left && x < box.right && docY > box.top && docY < box.bottom);
   }
 
-  // The edge comes from above, so it throws particles down and outward. A
-  // faster scroll throws them harder.
-  function scatter(p, scrolled, scrollSpeed) {
-    if (p.state === "home") {
-      p.x = homeX(p);
-      // Where on its way the edge met this particle.
-      p.y = Math.max(0, homeY(p) + scrolled * Math.random());
-      p.vx = 0;
-      p.vy = 0;
-      faceStale = true;
+  // Where a particle ends up floating, if the edge hits it at this speed. The
+  // edge comes from above, so everything goes down and out to the sides.
+  function aim(p, speed) {
+    const side = (p.home.x / art.cols - 0.5) * 0.9;
+    let distance = (p.slowest + speed * p.bounce) * (p.isFar ? FAR_THROW : 1) / p.drag;
+    for (let tries = 0; tries < AIM_TRIES; tries++) {
+      const angle = Math.PI / 2 - clamp(side + bell() * SPREAD, -1.5, 1.5);
+      p.floatX = p.x + Math.cos(angle) * distance;
+      p.floatY = p.y + Math.sin(angle) * distance;
+      if (p.isFar) {
+        p.floatX = clamp(p.floatX, 0, fieldW);
+        p.floatY = clamp(p.floatY, 0, fieldH);
+      }
+      if (!isOnWords(p.floatX, p.floatY)) break;
+      distance *= AIM_FURTHER;
     }
-    p.state = "loose";
-    p.away = false;
-    const angle = Math.atan2(between(-0.25, 1), (p.home.x / art.cols - 0.5) * 1.5 + bell() * 1.2);
-    const [slowest, fastest] = THROW_SPEED;
-    const speed = slowest + (fastest - slowest) * Math.random() ** 3
-      + scrollSpeed * THROW_FROM_SCROLL * Math.random() ** 2;
-    p.vx += Math.cos(angle) * speed;
-    p.vy += Math.sin(angle) * speed;
-    setDrift(p, angle + bell() * 0.8);
+    const drift = between(0, Math.PI * 2);
+    const driftSpeed = between(...DRIFT_SPEED);
+    p.driftX = Math.cos(drift) * driftSpeed;
+    p.driftY = Math.sin(drift) * driftSpeed;
   }
 
-  // The page was opened further down, long after the hit.
+  function hit(p, dt) {
+    p.state = "loose";
+    p.x = homeX(p);
+    p.y = homeY(p);
+    let since = 0;
+    if (p.y < 0) {
+      // The edge got here between two frames. Go back to that moment, so the
+      // particle leaves from the edge and is already on its way.
+      since = Math.min(dt, -p.y / Math.max(1, edgeSpeed));
+      p.y = 0;
+    }
+    aim(p, edgeSpeed);
+    faceStale = true;
+    moveLoose(p, since);
+  }
+
+  // The page was opened further down. Everything is where an ordinary scroll
+  // would have left it by now.
   function startScattered(p) {
     p.state = "loose";
-    p.away = !p.stays;
-    p.x = between(0, fieldW);
-    p.y = p.stays ? between(0, fieldH) : -OFF_SCREEN_PX;
-    setDrift(p, between(0, Math.PI * 2));
-    p.vx = p.driftX;
-    p.vy = p.driftY;
+    p.x = homeX(p);
+    p.y = 0;
+    aim(p, 700);
+    p.floatY += homeY(p) * p.depth;
+    p.x = p.floatX;
+    p.y = p.floatY;
   }
 
   // Sent off to one side, so it curves in instead of flying a straight line.
   function pull(p) {
     p.state = "pulled";
-    p.away = false;
     p.wait = between(...REACTION_S);
     p.age = 0;
     const curve = bell() * CURVE;
-    p.vx += (homeY(p) - p.y) * curve;
-    p.vy -= (homeX(p) - p.x) * curve;
+    p.vx = (homeY(p) - p.y) * curve;
+    p.vy = (p.x - homeX(p)) * curve;
   }
 
   function land(p) {
@@ -175,36 +199,22 @@ async function startPixels() {
 
   // ── Movement ────────────────────────────────────────────────────────────
 
-  function moveLoose(p, dt, seconds) {
-    const settle = 1 - Math.exp(-dt * p.drag);
-    // Slow currents that change from place to place, so that no path is a
-    // ruler-straight line.
-    const airX = Math.sin(p.y * 0.011 + seconds * 0.23) * AIR_SPEED;
-    const airY = Math.cos(p.x * 0.009 - seconds * 0.19) * AIR_SPEED;
-    p.vx += (p.driftX + airX - p.vx) * settle;
-    p.vy += (p.driftY + airY - p.vy) * settle;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-  }
-
-  // Off one side of the screen. Staying particles come back in on the other
-  // side, and the rest wait where they left.
-  function leaveScreen(p) {
-    const width = fieldW + 2 * OFF_SCREEN_PX;
-    const height = fieldH + 2 * OFF_SCREEN_PX;
-    const outX = p.x < -OFF_SCREEN_PX ? -1 : p.x > fieldW + OFF_SCREEN_PX ? 1 : 0;
-    const outY = p.y < -OFF_SCREEN_PX ? -1 : p.y > fieldH + OFF_SCREEN_PX ? 1 : 0;
-    if (!outX && !outY) return;
-    if (p.stays) {
-      p.x -= outX * width;
-      p.y -= outY * height;
-      return;
+  // Slows down evenly toward the spot where it floats, which itself drifts.
+  function moveLoose(p, dt) {
+    p.floatX += p.driftX * dt;
+    p.floatY += p.driftY * dt;
+    if (p.isFar) {
+      if (p.floatX < 0 || p.floatX > fieldW) p.driftX = Math.abs(p.driftX) * (p.floatX < 0 ? 1 : -1);
+      if (p.floatY < 0 || p.floatY > fieldH) p.driftY = Math.abs(p.driftY) * (p.floatY < 0 ? 1 : -1);
     }
-    p.x = clamp(p.x, -OFF_SCREEN_PX, fieldW + OFF_SCREEN_PX);
-    p.y = clamp(p.y, -OFF_SCREEN_PX, fieldH + OFF_SCREEN_PX);
-    p.vx = 0;
-    p.vy = 0;
-    p.away = true;
+    const settle = 1 - Math.exp(-dt * p.drag);
+    const seconds = last / 1000;
+    const airX = Math.sin(p.floatY * 0.011 + seconds * 0.4 + p.drag * 9) * AIR_REACH_PX;
+    const airY = Math.cos(p.floatX * 0.009 - seconds * 0.33 + p.drag * 7) * AIR_REACH_PX;
+    p.vx = (p.floatX + airX - p.x) * p.drag;
+    p.vy = (p.floatY + airY - p.y) * p.drag;
+    p.x += (p.floatX + airX - p.x) * settle;
+    p.y += (p.floatY + airY - p.y) * settle;
   }
 
   // The pull builds up, and each particle answers it with its own strength.
@@ -240,21 +250,13 @@ async function startPixels() {
     }
   }
 
-  // A speck that rests on a letter reads as a typo. One that flies past does
-  // not.
-  function isOnWords(p) {
-    if (Math.abs(p.vx) + Math.abs(p.vy) > CALM_SPEED) return false;
-    const docY = p.y + lastScrollY;
-    return wordBoxes.some((box) => p.x > box.left && p.x < box.right && docY > box.top && docY < box.bottom);
-  }
-
   function drawField() {
     for (const [x, y, size] of painted) fieldContext.clearRect(x, y, size, size);
     painted = [];
     fieldContext.fillStyle = ink;
     const size = Math.max(1, Math.round(cell * scale));
     for (const p of pixels) {
-      if (p.state === "home" || p.away || isOnWords(p)) continue;
+      if (p.state === "home" || p.y < -OFF_SCREEN_PX || p.y > fieldH) continue;
       const x = Math.round(p.x * scale);
       const y = Math.round(p.y * scale);
       fieldContext.fillRect(x, y, size, size);
@@ -268,26 +270,27 @@ async function startPixels() {
     const scrolled = scrollY - lastScrollY;
     if (calm && !scrolled && now - last < CALM_FRAME_MS) return;
     const dt = Math.min(0.05, (now - last) / 1000);
-    const scrollSpeed = dt ? clamp(scrolled / dt, 0, SCROLL_SPEED_MAX) : 0;
+    if (dt) edgeSpeed += (clamp(scrolled / dt, 0, EDGE_SPEED_MAX) - edgeSpeed) * EDGE_SPEED_SMOOTHING;
+    const shake = SHAKE_PX * (edgeSpeed / EDGE_SPEED_MAX);
     last = now;
     lastScrollY = scrollY;
     calm = true;
 
     for (const p of pixels) {
+      const isHit = scrolled > 0 && homeY(p) < shake * p.looseness;
       if (p.state === "home") {
-        if (!isHit(p)) continue;
-        scatter(p, scrolled, scrollSpeed);
-      } else if (p.state === "pulled" && isHit(p)) {
-        scatter(p, scrolled, scrollSpeed);
-      } else if (p.state === "loose" && isClear(p)) {
-        pull(p);
+        if (isHit || homeY(p) < 0) hit(p, dt);
+        continue;
       }
-
-      if (p.away) continue;
       if (p.state === "loose") {
         p.y -= scrolled * p.depth;
-        moveLoose(p, dt, now / 1000);
-        leaveScreen(p);
+        p.floatY -= scrolled * p.depth;
+        if (isClear(p)) pull(p);
+        else moveLoose(p, dt);
+      } else if (homeY(p) < 0) {
+        // Hit again on its way back: it turns around from where it is.
+        p.state = "loose";
+        aim(p, edgeSpeed);
       } else if (p.wait > 0) {
         p.wait -= dt;
       } else {
@@ -302,26 +305,30 @@ async function startPixels() {
   // ── Setup ───────────────────────────────────────────────────────────────
 
   function makePixels() {
-    const staying = clamp((fieldW * fieldH) / STAYING.screenAreaEach, STAYING.min, STAYING.max);
+    const far = clamp((fieldW * fieldH) / FAR.screenAreaEach, FAR.min, FAR.max);
     return art.cells.map((home) => {
-      const stays = Math.random() < staying / art.cells.length;
+      const isFar = Math.random() < far / art.cells.length;
       return {
         home,
-        stays,
+        isFar,
         state: "home",
-        away: false,
         wait: 0,
         age: 0,
         x: 0,
         y: 0,
         vx: 0,
         vy: 0,
+        floatX: 0,
+        floatY: 0,
         driftX: 0,
         driftY: 0,
-        reach: HIT_REACH_PX * Math.random() ** 3,
-        clearance: between(...CLEAR_OF_EDGE_PX),
+        // Most take little of the edge's speed, a few take a lot.
+        bounce: BOUNCE[0] + (BOUNCE[1] - BOUNCE[0]) * Math.random() ** 2.2,
+        slowest: between(...SLOWEST_THROW),
+        looseness: Math.random() ** 2,
         drag: between(...DRAG),
-        depth: between(...(stays ? STAYING_DEPTH : LEAVING_DEPTH)),
+        depth: between(...(isFar ? FAR_DEPTH : NEAR_DEPTH)),
+        clearance: between(...CLEAR_OF_EDGE_PX),
         strength: between(...PULL_STRENGTH),
         grip: between(0.75, 1),
       };
@@ -329,21 +336,24 @@ async function startPixels() {
   }
 
   // The two themes are two drawings, so the particles are made anew. The ones
-  // floating on the screen stay where they are and only change color.
+  // that are floating pass their positions on.
   function useTheme() {
-    const floating = pixels.filter((p) => p.state !== "home" && !p.away);
+    const floating = pixels.filter((p) => p.state !== "home");
     art = arts[root.dataset.theme] ?? arts.dark;
     ink = getComputedStyle(root).getPropertyValue("--ink").trim();
     pixels = makePixels();
-    const scattered = pixels.filter(isHit);
+    const scattered = pixels.filter((p) => homeY(p) < 0);
     scattered.forEach(startScattered);
-    scattered
-      .sort((a, b) => b.stays - a.stays)
-      .slice(0, floating.length)
-      .forEach((p, i) => {
-        const { x, y, vx, vy } = floating[i];
-        Object.assign(p, { x, y, vx, vy, away: false });
-      });
+    for (const isFar of [true, false]) {
+      const before = floating.filter((p) => p.isFar === isFar);
+      scattered
+        .filter((p) => p.isFar === isFar)
+        .slice(0, before.length)
+        .forEach((p, i) => {
+          const { x, y, floatX, floatY, depth } = before[i];
+          Object.assign(p, { x, y, floatX, floatY, depth });
+        });
+    }
     faceStale = true;
   }
 
