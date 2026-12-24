@@ -570,8 +570,8 @@ a:focus-visible {
 /* Floating social bar. My links as icons, fixed to the bottom of the
    screen. */
 .social-bar {
-  /* The icons are drawn square by square on a 20px grid with 2px lines, so
-     they only stay sharp at 20px, on every screen. Spacing stays on the 2px
+  /* The icons are drawn square by square on a 20px grid, solid like the portrait, so
+     they only stay sharp at 20px, on every screen. Spacing stays on a 2px
      line. */
   --stroke: 2px;
   --icon: 20px;
