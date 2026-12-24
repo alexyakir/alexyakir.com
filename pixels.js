@@ -25,16 +25,17 @@ const PAGE_END = 2;
 const BREAKING_SLACK = 0.03;
 
 // Crumbs stay near the face. Roamers wander the whole page.
-const RESTLESS_CRUMBS = 10;
-const ROAMERS_AT_TOP = { min: 6, max: 16, pageAreaEach: 75000 };
+const RESTLESS_CRUMBS = 6;
+const ROAMERS_AT_TOP = { min: 5, max: 11, pageAreaEach: 110000 };
 const ROAMERS_AT_END = 3;
 const ROAMERS_LEAVING_WITH_FACE = 0.5;
 
-const CLOUD_AT_TOP = [3, 16];
-const CLOUD_WHEN_GONE = [10, 95];
+const CLOUD_AT_TOP = [5, 22];
+const CLOUD_WHEN_GONE = [16, 125];
 const CRUMB_ALPHA = [0.5, 1];
-const ROAMER_ALPHA = [0.25, 0.75];
-const ROAMER_SIZES = [1, 2, 2];
+const ROAMER_ALPHA = [0.2, 0.65];
+// Next to a square of the drawing.
+const ROAMER_SIZES = [2 / 3, 1, 1];
 
 const AIR_SPEED = 7;
 const WANDER_SPEED = 9;
@@ -163,7 +164,6 @@ async function startPixels() {
     p.y = homeY(p);
     p.size = cell;
     p.alpha = p.home.tone;
-    p.seen = 1;
     faceStale = true;
     if (faceOnScreen()) launch(p, broken);
     else scatter(p, broken);
@@ -252,7 +252,7 @@ async function startPixels() {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     const ease = 1 - Math.exp(-dt * 0.9);
-    p.size += (p.temper.size - p.size) * ease;
+    p.size += (p.temper.size * cell - p.size) * ease;
     p.alpha += (p.temper.alpha - p.alpha) * ease;
 
     // Off one side of the page and back in from the other.
@@ -319,7 +319,7 @@ async function startPixels() {
     }
   }
 
-  // A resting speck on top of a letter reads as a typo, so loose pixels fade
+  // A speck on top of a letter reads as a typo, so loose pixels fade
   // out as they come up to any words, and back in on the other side.
   function clearOfWords(p) {
     const docY = p.y + lastScrollY;
@@ -332,18 +332,16 @@ async function startPixels() {
     return clearance / WORDS_CLEARANCE_PX;
   }
 
-  function drawField(dt = 0) {
+  function drawField() {
     for (const [x, y, size] of painted) fieldContext.clearRect(x - 1, y - 1, size + 2, size + 2);
     painted = [];
     fieldContext.fillStyle = ink;
     for (const p of pixels) {
       if (p.state === "home" || p.y < -OFF_PAGE_PX || p.y > fieldH) continue;
-      const visible = p.state === "loose" ? clearOfWords(p) : 1;
-      p.seen += (visible - p.seen) * (1 - Math.exp(-dt * 8));
       const size = Math.max(1, Math.round(p.size * scale));
       const x = Math.round(p.x * scale);
       const y = Math.round(p.y * scale);
-      fieldContext.globalAlpha = p.alpha * p.seen * clamp((fieldH - p.y) / EDGE_FADE_PX, 0, 1);
+      fieldContext.globalAlpha = p.alpha * clearOfWords(p) * clamp((fieldH - p.y) / EDGE_FADE_PX, 0, 1);
       fieldContext.fillRect(x, y, size, size);
       painted.push([x, y, size]);
     }
@@ -394,7 +392,7 @@ async function startPixels() {
       if (calm && p.state !== "home" && Math.abs(p.vx) + Math.abs(p.vy) > CALM_SPEED) calm = false;
     }
     if (faceStale) drawFace();
-    drawField(dt);
+    drawField();
   }
 
   // ── Setup ───────────────────────────────────────────────────────────────
@@ -430,7 +428,6 @@ async function startPixels() {
       vy: 0,
       wanderX: 0,
       wanderY: 0,
-      seen: 1,
       reach: Math.random() ** 2,
       drag: between(0.7, 2.2),
       lag: between(0.1, 1.3),

@@ -98,14 +98,14 @@ html {
   color: var(--text-lit);
 }
 
-/* The portrait is drawn on a 28 by 41 grid. Every grid square is a whole
+/* The portrait is drawn on a 16 by 22 grid. Every grid square is a whole
    number of px, so the squares stay sharp and all come out the same size. */
 .portrait {
-  --cell: 1px;
+  --cell: 3px;
   position: relative;
   display: block;
-  width: calc(28 * var(--cell));
-  height: calc(41 * var(--cell));
+  width: calc(16 * var(--cell));
+  height: calc(22 * var(--cell));
   margin-block-end: var(--line);
   padding: 0;
   background: none;
