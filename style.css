@@ -3,9 +3,7 @@
   --ink:         #0a0a0a;
   --ink-strong:  #000;
   --blue:        #2563eb;
-  /* Paper, a little darker than white. The light portrait is only shadows, so
-     the page is its skin. */
-  --surface:     #f4f3ef;
+  --surface:     #ffffff;
   /* Running text and titles: a desaturated dark slate on the light page,
      plain white on the dark one. */
   --text-lit:    #2c3653;
@@ -230,11 +228,6 @@ html {
   border-radius: 2.8%;
   overflow: hidden;
 }
-
-/* The light screenshot is drawn on white. Multiplied over the page color, its
-   white becomes the page. */
-#functional-ui-kit .cv-entry__stage { background: var(--surface); }
-#functional-ui-kit .cv-entry__shot--light { mix-blend-mode: multiply; }
 
 #easysizes .cv-entry__stage {
   border-radius: 18px;
@@ -577,11 +570,9 @@ a:focus-visible {
 /* Floating social bar. My links as icons, fixed to the bottom of the
    screen. */
 .social-bar {
-  /* The icons are drawn on Chunk's 16px square with 2px gaps. They are sharp
-     when one of those 16 steps is a whole number of screen pixels, so 16px
-     with a mouse and the sizes below on a touch screen. */
+  /* Spacing stays on a 2px line. */
   --stroke: 2px;
-  --icon: 16px;
+  --icon: 20px;
   /* The plate's corner is the tile's corner plus the gap between them, so
      every hover, press and focus tile sits concentric inside the plate. */
   --plate-inset: calc(var(--stroke) * 2);
@@ -673,7 +664,7 @@ a:focus-visible {
   flex: none;
 }
 
-/* Light plate is white, a step above the paper. Dark plate is a step above the #0a0a0a
+/* Light plate is the page white. Dark plate is a step above the #0a0a0a
    page, enough to read as a tile without a gray frame. */
 /* Murky frosted glass: Josh Comeau's frosted glass (a heavy blur, dimmed
    and saturated, with a lit top edge) under a fine SVG noise grain, the
@@ -710,7 +701,6 @@ a:focus-visible {
    centered in it and softer corners on the plate and its tiles. */
 @media (pointer: coarse) {
   .social-bar {
-    /* Three screen pixels a step on a 2x screen. */
     --icon: 24px;
     --tile-radius: 8px;
     /* Half the empty space in a button, so the plate's edge sits as far
@@ -739,11 +729,6 @@ a:focus-visible {
     width: 100%;
     height: 100%;
   }
-}
-
-/* Four screen pixels a step on a 3x screen. */
-@media (pointer: coarse) and (min-resolution: 3dppx) {
-  .social-bar { --icon: calc(64px / 3); }
 }
 
 /* At the screen edges the page blurs and fades into the page color, like
@@ -822,52 +807,64 @@ a:focus-visible {
   mask-image: linear-gradient(to top, #000 calc(var(--hidden) + var(--fade) * 0), transparent calc(var(--hidden) + var(--fade) * 0.12));
 }
 
-/* Opening. Everything arrives the same way, one after the other from the top:
-   it fades in while it rises a little and comes into focus. It is all CSS, so
-   it starts with the first paint and needs no script. The blurred strip at
-   the bottom and the page color are simply there from the start, and the bar
-   rises out of the strip. */
-@media (prefers-reduced-motion: no-preference) {
-  :root { --arrive: cubic-bezier(0.22, 1, 0.36, 1); }
+/* Opening. The portrait, the name and then the line speak themselves in: each
+   word arrives whole, one after the other at speaking pace, with no fade and
+   no slide. The tick marks unroll from the top meanwhile. Once the line has
+   been read out, the entries and the bar come in gently.
 
-  @keyframes fade-in { from { opacity: 0; } }
-  @keyframes come-into-focus {
-    from { opacity: 0; filter: blur(6px); transform: translateY(0.45em); }
+   It is all CSS, so it starts with the first paint. The page color and the
+   blurred strip at the bottom are there from the start, and the bar rises out
+   of the strip. script.js ends the opening as soon as the reader does
+   anything. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --settle: cubic-bezier(0.16, 1, 0.3, 1);
+    --word-step: 60ms;
+    --line-starts: 510ms;
+    /* The line has nine words, and a short pause follows the last one. */
+    --line-read: calc(var(--line-starts) + 8 * var(--word-step) + 150ms);
   }
-  @keyframes rise-in {
-    from { opacity: 0; transform: translateY(14px); }
+
+  @keyframes word-in { from { opacity: 0; } }
+  @keyframes unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+  @keyframes light-up {
+    0% { opacity: 0; }
+    20%, 70% { opacity: var(--ruler-moving); }
   }
-  @keyframes rise { from { transform: translateY(14px); } }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes rise { from { transform: translateY(16px); } }
   @keyframes rise-from-below {
     from { transform: translateY(calc(100% + 120px + env(safe-area-inset-bottom, 0px))); }
   }
   @keyframes uncover { to { opacity: 0; visibility: hidden; } }
   @keyframes uncover-now { to { opacity: 0; visibility: hidden; } }
 
-  /* The portrait only fades. Moving it would put its squares between pixels. */
-  .portrait { animation: fade-in 900ms ease-out backwards; }
-  .ruler { animation: fade-in 1400ms ease-out backwards; }
-  .cv-id__name { animation: come-into-focus 800ms var(--arrive) 120ms backwards; }
-
+  .portrait { animation: word-in 0s 150ms backwards; }
+  .cv-id__name { animation: word-in 0s 210ms backwards; }
   .cv-id__word {
-    display: inline-block;
-    animation: come-into-focus 800ms var(--arrive) calc(240ms + 65ms * var(--nth)) backwards;
+    animation: word-in 0s calc(var(--line-starts) + var(--word-step) * var(--nth)) backwards;
   }
 
-  .cv-entry { --turn: 860ms; }
-  .cv-entry:nth-child(1) { --turn: 660ms; }
-  .cv-entry:nth-child(2) { --turn: 760ms; }
+  .ruler {
+    animation:
+      unroll 900ms var(--settle) var(--line-starts) backwards,
+      light-up 1400ms var(--settle) var(--line-starts) backwards;
+  }
+
+  .cv-entry { --turn: calc(var(--line-read) + 100ms); }
+  .cv-entry:nth-child(1) { --turn: var(--line-read); }
+  .cv-entry:nth-child(2) { --turn: calc(var(--line-read) + 50ms); }
 
   .cv-entry__head,
   .cv-entry__body,
   .cv-clients,
-  .signup { animation: rise-in 900ms var(--arrive) var(--turn) backwards; }
+  .signup { animation: rise-in 550ms var(--settle) var(--turn) backwards; }
 
   /* Fading a video makes iOS Safari stop it, so the picture box moves but
      stays opaque. A sheet of the page color lies over it and fades away once
      the picture has loaded (is-ready is set in script.js), or after a few
      seconds in any case. */
-  .cv-entry__stage { animation: rise 900ms var(--arrive) var(--turn) backwards; }
+  .cv-entry__stage { animation: rise 550ms var(--settle) var(--turn) backwards; }
   .cv-entry__stage::after {
     content: "";
     position: absolute;
@@ -875,13 +872,13 @@ a:focus-visible {
     inset: -1px;
     background: var(--surface);
     pointer-events: none;
-    animation: uncover 900ms ease-out 4s forwards;
+    animation: uncover 550ms ease-out 4s forwards;
   }
   .cv-entry__stage.is-ready::after {
-    animation: uncover-now 900ms ease-out var(--wait, 0ms) forwards;
+    animation: uncover-now 550ms var(--settle) var(--wait, 0ms) forwards;
   }
 
-  .social-bar { animation: rise-from-below 1100ms var(--arrive) 420ms backwards; }
+  .social-bar { animation: rise-from-below 800ms var(--settle) var(--line-read) backwards; }
 }
 
 @media print {
@@ -951,8 +948,8 @@ a:focus-visible {
 
 .social-bar__tip-mark {
   display: block;
-  width: 8px;
-  height: 8px;
+  width: 12px;
+  height: 12px;
   flex: none;
 }
 

@@ -65,7 +65,7 @@ const LIGHT = [0.1, 0.95];
 const FEW_ARE_BRIGHT = 2.6;
 const DIMMING_SPEED = 1.6;
 const LIGHTING_SPEED = 2.6;
-const SHADES = 32;
+const SHADES = 255;
 
 const CALM_FRAME_MS = 30;
 const CALM_SPEED = 45;
@@ -84,8 +84,9 @@ function makeShades() {
     `rgb(${page.map((from, c) => Math.round(from + (ink[c] - from) * (i / SHADES))).join(", ")})`);
 }
 
-// Reads which squares of the drawing are filled. The image is the only copy
-// of the drawing.
+// Reads which squares of the drawing are filled, and with how much ink. Ink is
+// solid, and the skin of the light face is the faintest tint of it. The image
+// is the only copy of the drawing.
 function readArt(image) {
   const cols = image.naturalWidth;
   const rows = image.naturalHeight;
@@ -98,7 +99,8 @@ function readArt(image) {
   const cells = [];
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      if (data[(y * cols + x) * 4 + 3] > 128) cells.push({ x, y });
+      const tone = data[(y * cols + x) * 4 + 3] / 255;
+      if (tone) cells.push({ x, y, tone });
     }
   }
   return { cols, rows, cells };
@@ -261,10 +263,10 @@ async function startPixels() {
   function drawFace() {
     faceStale = false;
     faceContext.clearRect(0, 0, face.width, face.height);
-    faceContext.fillStyle = shades[SHADES];
     const square = cell * scale;
     for (const { state, home } of pixels) {
       if (state !== "home") continue;
+      faceContext.fillStyle = shades[Math.round(home.tone * SHADES)];
       const x = Math.round(home.x * square);
       const y = Math.round(home.y * square);
       faceContext.fillRect(x, y, Math.round((home.x + 1) * square) - x, Math.round((home.y + 1) * square) - y);
@@ -279,7 +281,7 @@ async function startPixels() {
       if (p.state === "home" || p.y < -OFF_SCREEN_PX || p.y > fieldH) continue;
       const x = Math.round(p.x * scale);
       const y = Math.round(p.y * scale);
-      fieldContext.fillStyle = shades[Math.round(p.lit * SHADES)];
+      fieldContext.fillStyle = shades[Math.round(p.lit * p.home.tone * SHADES)];
       fieldContext.fillRect(x, y, size, size);
       painted.push([x, y, size]);
     }
@@ -327,8 +329,11 @@ async function startPixels() {
 
   function makePixels() {
     const far = clamp((fieldW * fieldH) / FAR.screenAreaEach, FAR.min, FAR.max);
+    const isInk = (home) => home.tone === 1;
+    const inked = art.cells.filter(isInk).length;
     return art.cells.map((home) => {
-      const isFar = Math.random() < far / art.cells.length;
+      // Skin is too faint to see in the distance.
+      const isFar = isInk(home) && Math.random() < far / inked;
       return {
         home,
         isFar,

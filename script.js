@@ -58,6 +58,22 @@ syncEntryVideos();
 window.addEventListener("touchstart", syncEntryVideos, { capture: true, passive: true });
 window.addEventListener("pointerdown", syncEntryVideos, { capture: true, passive: true });
 
+// The opening (see style.css) never holds the reader up. Any scroll, touch,
+// press or key ends it, and so does arriving partway down the page.
+(() => {
+  if (reduced) return;
+  const OPENING = new Set(["word-in", "unroll", "light-up", "rise-in", "rise", "rise-from-below", "uncover-now"]);
+  const READER_ACTS = ["wheel", "touchmove", "pointerdown", "keydown", "scroll"];
+  function endOpening() {
+    READER_ACTS.forEach((type) => window.removeEventListener(type, endOpening));
+    for (const animation of document.getAnimations()) {
+      if (OPENING.has(animation.animationName)) animation.finish();
+    }
+  }
+  READER_ACTS.forEach((type) => window.addEventListener(type, endOpening, { passive: true }));
+  if (window.scrollY > 0) endOpening();
+})();
+
 // Each picture is under a sheet of the page color until it has loaded, so it
 // fades in instead of popping in. The opening gives every entry its turn; a
 // picture that is ready sooner waits for it.
