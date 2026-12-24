@@ -114,12 +114,9 @@ async function startPixels() {
   const images = Object.fromEntries(
     [...portrait.querySelectorAll("img")].map((image) => [image.dataset.theme, image]));
   // The image for the other theme is not displayed, so load both explicitly.
-  async function readArts() {
-    await Promise.all(Object.values(images).map((image) => image.decode()));
-    return Object.fromEntries(
-      Object.entries(images).map(([theme, image]) => [theme, readArt(image)]));
-  }
-  let arts = await readArts();
+  await Promise.all(Object.values(images).map((image) => image.decode()));
+  const arts = Object.fromEntries(
+    Object.entries(images).map(([theme, image]) => [theme, readArt(image)]));
 
   const face = document.createElement("canvas");
   face.className = "portrait__pixels";
@@ -445,16 +442,6 @@ async function startPixels() {
   resized.observe(document.body);
   // The words move a little during the opening, so measure once they rest.
   Promise.allSettled(document.getAnimations().map((animation) => animation.finished)).then(measure);
-
-  // The window moved to a screen that takes the other drawing.
-  for (const image of Object.values(images)) {
-    image.addEventListener("load", async () => {
-      arts = await readArts();
-      art = arts[root.dataset.theme] ?? arts.dark;
-      measure();
-      useTheme();
-    });
-  }
 
   new MutationObserver(useTheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 

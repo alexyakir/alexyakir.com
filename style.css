@@ -98,18 +98,16 @@ html {
   color: var(--text-lit);
 }
 
-/* The portrait is drawn on a 48 by 72 grid of 1px squares. Phones have sharper
-   screens, so there the squares are smaller and the drawing has more of them:
-   66 by 98. A square is always a whole number of screen pixels, so all are
-   sharp and the same size. pixels.js sees to that on less common screens. */
+/* The portrait is drawn on a 55 by 82 grid, and every square of it is needed to
+   recognize the face. So the drawing is never resized. Only its squares are, and
+   always to a whole number of screen pixels, so all are sharp and the same
+   size. pixels.js sees to that on less common screens. */
 .portrait {
   --cell: 1px;
-  --cols: 48;
-  --rows: 72;
   position: relative;
   display: block;
-  width: calc(var(--cols) * var(--cell));
-  height: calc(var(--rows) * var(--cell));
+  width: calc(55 * var(--cell));
+  height: calc(82 * var(--cell));
   margin-block-end: var(--line);
   padding: 0;
   background: none;
@@ -118,12 +116,10 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The same condition picks the finer drawing in index.html. */
+/* Phones have sharper screens: two screen pixels per square instead of three. */
 @media (min-resolution: 2.5dppx), (-webkit-min-device-pixel-ratio: 2.5) {
   .portrait {
     --cell: 0.66667px;
-    --cols: 66;
-    --rows: 98;
   }
 }
 
