@@ -5,6 +5,10 @@
 // Scrolling back up brings them home. Every now and then, and whenever a mouse
 // rests on the face, the face pulls its loose pixels in.
 //
+// Every pixel is a solid square. None is ever see-through, because a gray
+// square next to a solid one looks like a smudge. Where a pixel has to go
+// away, it gets smaller instead.
+//
 // Two canvases. The portrait canvas sits in the page and is only redrawn
 // when a pixel leaves or lands, so the face scrolls like any picture. The
 // field canvas is fixed behind the page and draws the loose pixels.
@@ -25,17 +29,15 @@ const PAGE_END = 2;
 const BREAKING_SLACK = 0.03;
 
 // Crumbs stay near the face. Roamers wander the whole page.
-const RESTLESS_CRUMBS = 6;
-const ROAMERS_AT_TOP = { min: 5, max: 11, pageAreaEach: 110000 };
+const RESTLESS_CRUMBS = 4;
+const ROAMERS_AT_TOP = { min: 4, max: 7, pageAreaEach: 180000 };
 const ROAMERS_AT_END = 3;
 const ROAMERS_LEAVING_WITH_FACE = 0.5;
 
 const CLOUD_AT_TOP = [5, 22];
 const CLOUD_WHEN_GONE = [16, 125];
-const CRUMB_ALPHA = [0.5, 1];
-const ROAMER_ALPHA = [0.2, 0.65];
 // Next to a square of the drawing.
-const ROAMER_SIZES = [2 / 3, 1, 1];
+const ROAMER_SIZES = [2 / 3, 2 / 3, 1];
 
 const AIR_SPEED = 7;
 const WANDER_SPEED = 9;
@@ -50,19 +52,23 @@ const REACTION_S = [0, 0.28];
 
 const CALM_FRAME_MS = 30;
 const CALM_SPEED = 40;
-const EDGE_FADE_PX = 70;
+const EDGE_PX = 40;
 const OFF_PAGE_PX = 12;
 const WORDS_CLEARANCE_PX = 18;
 
 const between = (min, max) => min + Math.random() * (max - min);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const shuffled = (list) => list
+  .map((item) => ({ item, order: Math.random() }))
+  .sort((a, b) => a.order - b.order)
+  .map(({ item }) => item);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const mix = (from, to, amount) => from + (to - from) * amount;
 // Random numbers that gather around zero, so most are small and a few large.
 const bell = () => Math.random() + Math.random() + Math.random() - 1.5;
 
-// Reads the squares of the drawing and how solid each one is. The image is
-// the only copy of the drawing.
+// Reads which squares of the drawing are filled. The image is the only copy
+// of the drawing.
 function readArt(image) {
   const cols = image.naturalWidth;
   const rows = image.naturalHeight;
@@ -75,8 +81,7 @@ function readArt(image) {
   const cells = [];
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      const tone = data[(y * cols + x) * 4 + 3] / 255;
-      if (tone > 0) cells.push({ x, y, tone });
+      if (data[(y * cols + x) * 4 + 3] > 128) cells.push({ x, y });
     }
   }
   return { cols, rows, cells: loosestFirst(cells, cols, rows) };
@@ -163,7 +168,6 @@ async function startPixels() {
     p.x = homeX(p);
     p.y = homeY(p);
     p.size = cell;
-    p.alpha = p.home.tone;
     faceStale = true;
     if (faceOnScreen()) launch(p, broken);
     else scatter(p, broken);
@@ -190,7 +194,7 @@ async function startPixels() {
     if (p.temper.roams) {
       p.x = between(0, fieldW);
       p.y = between(0, fieldH);
-      p.alpha = 0;
+      p.size = 0;
       return;
     }
     const angle = between(0, Math.PI * 2);
@@ -212,7 +216,7 @@ async function startPixels() {
     faceStale = true;
     if (p.temper.breaksAt !== ALWAYS_LOOSE) return;
     // A different pixel gets restless next time.
-    const other = pick(pixels.slice(0, pixels.length / 3));
+    const other = pick(pixels.slice(0, pixels.length / 2));
     if (other.state !== "home" || other.temper.breaksAt === ALWAYS_LOOSE) return;
     [p.temper, other.temper] = [other.temper, p.temper];
     other.wait = rest;
@@ -253,7 +257,6 @@ async function startPixels() {
     p.y += p.vy * dt;
     const ease = 1 - Math.exp(-dt * 0.9);
     p.size += (p.temper.size * cell - p.size) * ease;
-    p.alpha += (p.temper.alpha - p.alpha) * ease;
 
     // Off one side of the page and back in from the other.
     if (p.temper.roams) {
@@ -288,7 +291,6 @@ async function startPixels() {
     p.y += p.vy * dt;
     const near = 1 - Math.exp(-dt * 4);
     p.size += (cell - p.size) * near;
-    p.alpha += (p.home.tone - p.alpha) * near;
   }
 
   // Scrolling carries a crumb along with the face, a beat late. A roamer moves
@@ -314,13 +316,12 @@ async function startPixels() {
       if (state !== "home") continue;
       const x = Math.round(home.x * step);
       const y = Math.round(home.y * step);
-      faceContext.globalAlpha = home.tone;
       faceContext.fillRect(x, y, Math.round((home.x + 1) * step) - x, Math.round((home.y + 1) * step) - y);
     }
   }
 
-  // A speck on top of a letter reads as a typo, so loose pixels fade
-  // out as they come up to any words, and back in on the other side.
+  // A speck on top of a letter reads as a typo, so loose pixels
+  // shrink away as they come up to any words, and grow back on the other side.
   function clearOfWords(p) {
     const docY = p.y + lastScrollY;
     let clearance = WORDS_CLEARANCE_PX;
@@ -338,10 +339,11 @@ async function startPixels() {
     fieldContext.fillStyle = ink;
     for (const p of pixels) {
       if (p.state === "home" || p.y < -OFF_PAGE_PX || p.y > fieldH) continue;
-      const size = Math.max(1, Math.round(p.size * scale));
+      const shown = clearOfWords(p) * clamp((fieldH - p.y) / EDGE_PX, 0, 1);
+      const size = Math.round(Math.round(p.size * shown) * scale);
+      if (!size) continue;
       const x = Math.round(p.x * scale);
       const y = Math.round(p.y * scale);
-      fieldContext.globalAlpha = p.alpha * clearOfWords(p) * clamp((fieldH - p.y) / EDGE_FADE_PX, 0, 1);
       fieldContext.fillRect(x, y, size, size);
       painted.push([x, y, size]);
     }
@@ -382,8 +384,8 @@ async function startPixels() {
       if (p.state === "loose" && broken < breaksAt - BREAKING_SLACK) {
         if (onScreen) pull(p, between(...REACTION_S));
         else if (roams) {
-          p.alpha -= dt * 1.5;
-          if (p.alpha <= 0) land(p, 0);
+          p.size -= cell * dt * 1.5;
+          if (p.size <= 0) land(p, 0);
           continue;
         }
       }
@@ -404,18 +406,19 @@ async function startPixels() {
       if (i < atTop) return ALWAYS_LOOSE;
       return Math.random() < ROAMERS_LEAVING_WITH_FACE ? between(0, FACE_GONE) : between(FACE_GONE, PAGE_END);
     });
-    // Restless ones first, since the loosest squares are first in the list.
-    // The rest of the roamers come from anywhere in the face.
+    // The restless ones are spread over the looser half of the face, so that
+    // no single part, such as the ear, goes missing. The rest of the roamers
+    // come from anywhere in the face.
     const total = art.cells.length;
-    const tempers = Array.from({ length: total }, (_, i) => ({
-      roams: false,
-      breaksAt: i < RESTLESS_CRUMBS + atTop ? ALWAYS_LOOSE : mix(0.02, 0.92, i / total),
-      size: 1,
-      alpha: between(...CRUMB_ALPHA),
-    }));
+    const restless = shuffled(Array.from({ length: Math.floor(total / 2) }, (_, i) => i))
+      .slice(0, RESTLESS_CRUMBS + atTop);
+    const tempers = Array.from({ length: total }, (_, i) =>
+      ({ roams: false, breaksAt: mix(0.02, 0.92, i / total), size: 1 }));
+    const others = shuffled(tempers.map((_, i) => i).filter((i) => !restless.includes(i)));
+    for (const i of restless) tempers[i].breaksAt = ALWAYS_LOOSE;
     roamerBreaks.forEach((breaksAt, i) => {
-      const at = i < atTop ? RESTLESS_CRUMBS + i : Math.floor(between(RESTLESS_CRUMBS + atTop, total));
-      tempers[at] = { roams: true, breaksAt, size: pick(ROAMER_SIZES), alpha: between(...ROAMER_ALPHA) };
+      const at = i < atTop ? restless[i] : others[i];
+      tempers[at] = { roams: true, breaksAt, size: pick(ROAMER_SIZES) };
     });
     return art.cells.map((home, i) => ({
       home,
@@ -450,8 +453,8 @@ async function startPixels() {
     roaming
       .sort((a, b) => a.temper.breaksAt - b.temper.breaksAt)
       .slice(0, newRoamers.length)
-      .forEach(({ x, y, vx, vy, size, alpha }, i) =>
-        Object.assign(newRoamers[i], { state: "loose", x, y, vx, vy, size, alpha }));
+      .forEach(({ x, y, vx, vy, size }, i) =>
+        Object.assign(newRoamers[i], { state: "loose", x, y, vx, vy, size }));
     faceStale = true;
   }
 
