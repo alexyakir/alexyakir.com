@@ -1,552 +1,34 @@
-import { animate, circOut, easeOut, stagger } from "https://cdn.jsdelivr.net/npm/motion@12/+esm";
-
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const canHoverFine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-const phoneQuery = window.matchMedia("(max-width: 1200px)");
 const root = document.documentElement;
 
-if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-
-const toggle = document.querySelector(".theme-toggle");
+// The portrait is the theme switch.
+const portrait = document.querySelector(".portrait");
 
 function syncPressed() {
-  if (toggle) toggle.setAttribute("aria-pressed", root.dataset.theme === "dark" ? "true" : "false");
+  portrait?.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
 }
 syncPressed();
 
-if (toggle) {
-  toggle.addEventListener("click", () => {
-    const next = root.dataset.theme === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
-    try { localStorage.setItem("theme", next); } catch (e) {}
-    syncPressed();
-    const alphaPx = parseFloat(getComputedStyle(root).getPropertyValue("--ruler-alpha"));
-    cachedRulerAlpha = Number.isFinite(alphaPx) ? alphaPx : (next === "dark" ? 0.24 : 0.13);
-    const restPx = parseFloat(getComputedStyle(root).getPropertyValue("--ruler-rest-alpha"));
-    cachedRulerRestAlpha = Number.isFinite(restPx) ? restPx : (next === "dark" ? 0.12 : 0.07);
-    syncEntryVideos();
-  });
-}
-
-// The boot plays like the site being plugged in: the identity links speak
-// in, then the small tick lights up, and that is the cue for the intro to
-// read itself out. Only once it has finished do the other entries come in.
-const WORD_LEAD_MS = 150;
-const WORD_STEP_MS = 60;
-const BREATH_MS = 180;
-
-// The intro reads itself out, one whole word at a time at speaking pace,
-// with a breath after punctuation. Each word gets its moment as --word-at,
-// counted from the start of the speaking phase. Returns how long it takes.
-const introSpokenMs = (() => {
-  const text = document.querySelector(".cv-intro__text");
-  if (!text || matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
-  let at = WORD_LEAD_MS;
-  let lastWordAt = at;
-  const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
-  for (const node of nodes) {
-    const pieces = node.textContent.split(/(\s+)/);
-    const fragment = document.createDocumentFragment();
-    for (const piece of pieces) {
-      if (!piece) continue;
-      if (/^\s+$/.test(piece)) { fragment.append(piece); continue; }
-      const word = document.createElement("span");
-      word.className = "cv-intro__word";
-      word.textContent = piece;
-      word.style.setProperty("--word-at", `${at}ms`);
-      fragment.append(word);
-      lastWordAt = at;
-      at += WORD_STEP_MS + (/[,.:;]$/.test(piece) ? BREATH_MS : 0);
-    }
-    node.replaceWith(fragment);
-  }
-  return lastWordAt;
-})();
-
-// ── Unified Zero-Thrash Geometry Cache ────────────────────────────────────
-// All DOM geometry (dialY, line-height, lamp coords, and each entry's
-// document-relative top and height) is measured ONLY inside measureLayout()
-// on ResizeObserver / fonts.ready / load. The 120Hz scroll rAF loop performs
-// zero DOM layout reads.
-const targets = [...document.querySelectorAll(".cv-intro, .cv-entry")];
-const lampEl = document.querySelector(".theme-toggle__lamp");
-const detentEl = document.querySelector(".dial-ruler__detent");
-// The small tick says one thing: a new entry has landed on the dial. It
-// stays quiet when the same entry lands again (a bounce, a snap back), so
-// this remembers which entry it last ticked for. The boot ticks for the
-// intro when the site is plugged in.
-let tickedEntryIdx = -1;
-
-let cachedDialY = 200;
-let cachedLhPx = 27;
-let cachedRulerAlpha = 0.13;
-let cachedRulerRestAlpha = 0.07;
-let lampCx = 0;
-let lampCy = 0;
-
-const entryCache = targets.map((el) => ({
-  el,
-  docTop: 0,
-  titleDocTop: 0,
-  height: 0,
-  prevSigned: null,
-}));
-
-function measureLayout() {
-  const scrollY = window.scrollY;
-  const rootStyle = getComputedStyle(root);
-  const dialPx = targets[0] ? parseFloat(getComputedStyle(targets[0]).scrollMarginTop) : NaN;
-  cachedDialY = Number.isFinite(dialPx) && dialPx > 0 ? dialPx : window.innerHeight * 0.42;
-  const alphaPx = parseFloat(rootStyle.getPropertyValue("--ruler-alpha"));
-  cachedRulerAlpha = Number.isFinite(alphaPx) ? alphaPx : 0.13;
-  const restAlpha = parseFloat(rootStyle.getPropertyValue("--ruler-rest-alpha"));
-  cachedRulerRestAlpha = Number.isFinite(restAlpha) ? restAlpha : 0.07;
-
-
-  if (targets[0]) {
-    cachedLhPx = parseFloat(getComputedStyle(targets[0]).lineHeight) || 27;
-  }
-
-  if (lampEl) {
-    const lr = lampEl.getBoundingClientRect();
-    lampCx = lr.left + lr.width * 0.5;
-    lampCy = lr.top + lr.height * 0.5;
-  }
-
-  const isBooting = root.hasAttribute("data-boot");
-  // Phone boot slides sideways. The 16px correction is for the wide page's
-  // vertical rise, and would lift every measurement on the phone.
-  const bootOffset = isBooting && !phoneLayout() ? 16 : 0;
-
-  for (let i = 0; i < entryCache.length; i++) {
-    const item = entryCache[i];
-    const r = item.el.getBoundingClientRect();
-    // The intro has no boot rise; it reads itself in place.
-    const rise = item.el.classList.contains("cv-intro") ? 0 : bootOffset;
-    item.docTop = r.top + scrollY - rise;
-    item.titleDocTop = item.docTop;
-    item.height = r.height;
-  }
-}
-
-measureLayout();
-document.fonts?.ready?.then(() => {
-  measureLayout();
-  window.dispatchEvent(new CustomEvent("cv:layout"));
+portrait?.addEventListener("click", () => {
+  const next = root.dataset.theme === "dark" ? "light" : "dark";
+  root.dataset.theme = next;
+  try { localStorage.setItem("theme", next); } catch (e) {}
+  syncPressed();
+  syncEntryVideos();
 });
 
-function currentIndex() {
-  const y = cachedDialY;
-  const scrollY = window.scrollY;
-  let best = 0;
-  let bestDist = Infinity;
-  for (let i = 0; i < entryCache.length; i++) {
-    const d = Math.abs(entryCache[i].titleDocTop - scrollY - y);
-    if (d < bestDist) {
-      bestDist = d;
-      best = i;
-    }
-  }
-  return best;
-}
-
-// Programmatic-scroll flag. Set true before any scrollTo we initiate
-// (arrow-key, click-to-dial, idle-snap) so the idle-snap watcher doesn't
-// re-trigger on the scrollend that fires when our own smooth-scroll
-// finishes. Cleared on the next scrollend after we set it.
-let programmaticScroll = false;
-
-function phoneLayout() {
-  return phoneQuery.matches;
-}
-
-// On the phone the opening is a rest at scroll 0. Docking the intro title
-// on the lamp would scroll the name off the top.
-function snapPointFor(i) {
-  const item = entryCache[i];
-  if (!item) return 0;
-  if (phoneLayout() && i === 0) return 0;
-  return Math.max(0, item.titleDocTop - cachedDialY);
-}
-
-function homeLeaveY() {
-  if (entryCache.length < 2) return 48;
-  const project = Math.max(0, entryCache[1].titleDocTop - cachedDialY);
-  return Math.max(48, project * 0.5);
-}
-
-function nearestProjectTop(scrollY) {
-  let best = 0;
-  let bestDist = Infinity;
-  for (let i = 1; i < entryCache.length; i++) {
-    const p = snapPointFor(i);
-    const d = Math.abs(p - scrollY);
-    if (d < bestDist) {
-      bestDist = d;
-      best = p;
-    }
-  }
-  return best;
-}
-
-function phoneRestTop(scrollY) {
-  if (scrollY < homeLeaveY()) return 0;
-  return nearestProjectTop(scrollY);
-}
-
-function scrollToIndex(i) {
-  if (!entryCache.length) return;
-  const clamped = Math.max(0, Math.min(entryCache.length - 1, i));
-  const item = entryCache[clamped];
-  if (!item) return;
-  const top = snapPointFor(clamped);
-  programmaticScroll = true;
-  window.scrollTo({ top, behavior: "smooth" });
-}
-
-window.addEventListener("keydown", (e) => {
-  if (phoneLayout()) return;
-  const t = e.target;
-  if (t && t.matches && t.matches("input, textarea, [contenteditable]")) return;
-
-  const step = e.key === "ArrowDown" || e.key === "PageDown" ? 1
-             : e.key === "ArrowUp"   || e.key === "PageUp"   ? -1
-             : 0;
-  if (!step) return;
-
-  e.preventDefault();
-  scrollToIndex(currentIndex() + step);
-});
-
-function initLamp() {
-  let raf = 0;
-
-  const DIAL_THRESHOLD = 20;
-  const DIAL_VELOCITY_MAX = 0.4;
-
-  const BLOOM_PEAK = 0.7;
-  const CURSOR_PEAK = 0.22;
-  const CURSOR_RADIUS = 400;
-  const V_PEAK = 2.5;
-  const LERP_UP = 0.22;
-  const LERP_DOWN = 0.10;
-  const IDLE_MS = 140;
-  const DETENT_DAMPING = 0.05;
-  const VEL_SMOOTHING = 0.55;
-
-  let prevDialedIdx = null;
-  let ackedIdx = -1;
-  let userEngaged = false;
-
-  let lampIntensity = 0;
-  let scrollBloom = 0;
-  let cursorBloom = 0;
-  let velEMA = 0;
-  let lastScrollY = window.scrollY;
-  let lastScrollT = performance.now();
-  let scrollIdleTimer = 0;
-
-  const canVibrate = "vibrate" in navigator;
-  let detentAnim = null;
-
-  function detentPulse() {
-    if (!detentEl || reduced) return;
-    detentAnim?.stop?.();
-    detentAnim = animate(
-      detentEl,
-      { opacity: [null, 1, 0] },
-      { duration: 0.6, times: [0, 0.12, 1], ease: [circOut, easeOut] }
-    );
-  }
-
-  function sampleScrollVelocity() {
-    const now = performance.now();
-    const y = window.scrollY;
-    const dy = Math.abs(y - lastScrollY);
-    const dt = Math.max(1, now - lastScrollT);
-    velEMA = velEMA * VEL_SMOOTHING + (dy / dt) * (1 - VEL_SMOOTHING);
-    lastScrollY = y;
-    lastScrollT = now;
-    scrollBloom = BLOOM_PEAK * circOut(Math.min(1, velEMA / V_PEAK));
-
-    clearTimeout(scrollIdleTimer);
-    scrollIdleTimer = setTimeout(() => {
-      scrollIdleTimer = 0;
-      velEMA = 0;
-      scrollBloom = 0;
-      schedule();
-    }, IDLE_MS);
-  }
-
-  // Ticks only when the entry on the dial is a new one.
-  function tickFor(idx) {
-    if (idx === tickedEntryIdx || phoneLayout()) return;
-    tickedEntryIdx = idx;
-    detentPulse();
-  }
-
-  function detent() {
-    if (canVibrate) navigator.vibrate(3);
-    velEMA *= DETENT_DAMPING;
-    scrollBloom = 0;
-  }
-
-  function updateCursorBloom(clientX, clientY) {
-    if (!lampEl) { cursorBloom = 0; return; }
-    const dx = clientX - lampCx;
-    const dy = clientY - lampCy;
-    const dist = Math.hypot(dx, dy);
-    const t = Math.max(0, 1 - dist / CURSOR_RADIUS);
-    cursorBloom = CURSOR_PEAK * t * t;
-  }
-
-  function updateFalloff() {
-    raf = 0;
-    const scrollY = window.scrollY;
-    const dial = cachedDialY;
-
-    let closestIdx = -1;
-    let closestDist = Infinity;
-    let zeroCrossedIdx = -1;
-
-    for (let i = 0; i < entryCache.length; i++) {
-      const item = entryCache[i];
-      const signed = (item.titleDocTop - scrollY) - dial;
-      const d = Math.abs(signed);
-
-      // Zero-crossing detection across the focal horizon (--dial-y) for
-      // stepped mouse-wheel parity on Windows/Linux and deliberate trackpad pass.
-      if (item.prevSigned !== null && item.prevSigned !== signed) {
-        if ((item.prevSigned > 0 && signed <= 0) || (item.prevSigned < 0 && signed >= 0)) {
-          zeroCrossedIdx = i;
-        }
-      }
-      item.prevSigned = signed;
-
-      if (d < closestDist) {
-        closestDist = d;
-        closestIdx = i;
-      }
-    }
-
-    const dialedIdx = (closestDist <= DIAL_THRESHOLD && velEMA < DIAL_VELOCITY_MAX)
-      ? closestIdx
-      : (zeroCrossedIdx !== -1 && velEMA < DIAL_VELOCITY_MAX ? zeroCrossedIdx : -1);
-
-    if (dialedIdx !== prevDialedIdx) {
-      if (prevDialedIdx !== null && dialedIdx !== -1) {
-        if (!phoneLayout() && dialedIdx !== tickedEntryIdx) detent();
-        tickFor(dialedIdx);
-        ackedIdx = dialedIdx;
-      }
-      prevDialedIdx = dialedIdx;
-    }
-
-    // Also acknowledge when motion settles at rest (boot or after fast flick snap).
-    if (dialedIdx !== ackedIdx) {
-      if (dialedIdx === -1) ackedIdx = -1;
-      else if (velEMA === 0) {
-        tickFor(dialedIdx);
-        ackedIdx = dialedIdx;
-      }
-    }
-
-    for (let i = 0; i < entryCache.length; i++) {
-      entryCache[i].el.classList.toggle("is-acked", i === ackedIdx);
-    }
-
-    const lampTarget = Math.max(scrollBloom, cursorBloom);
-    const diff = lampTarget - lampIntensity;
-    if (Math.abs(diff) > 0.002) {
-      const rate = diff > 0 ? LERP_UP : LERP_DOWN;
-      lampIntensity += diff * rate;
-      root.style.setProperty("--lamp-intensity", lampIntensity.toFixed(3));
-      schedule();
-    } else if (lampIntensity !== lampTarget) {
-      lampIntensity = lampTarget;
-      root.style.setProperty("--lamp-intensity", lampIntensity.toFixed(3));
-    }
-  }
-
-  function schedule() {
-    if (raf) return;
-    raf = requestAnimationFrame(updateFalloff);
-  }
-
-  // Idle-snap: every rest position has an entry on the dial. A stepped mouse
-  // wheel fires scrollend after each notch, so snapping straight to the
-  // nearest entry dragged the reader back to the one they were leaving and the
-  // page could not be wheeled past the intro. Instead, wait for the input to go
-  // quiet, and when the nearest entry is still the one the gesture started on
-  // but the reader moved past SNAP_INTENT_PX, step to its neighbour in the
-  // direction they scrolled.
-  const SCROLLEND_FALLBACK_MS = 160;
-  const SNAP_IDLE_MS = 140;
-  const SNAP_INTENT_PX = 12;
-  let scrollEndTimer = 0;
-  let snapTimer = 0;
-  let restIdx = currentIndex();
-  let restScrollY = window.scrollY;
-
-  function markRest() {
-    restIdx = currentIndex();
-    restScrollY = window.scrollY;
-  }
-
-  function snapToNearest() {
-    snapTimer = 0;
-    if (!entryCache.length) return;
-    if (phoneLayout()) return;
-    const scrollY = window.scrollY;
-    const moved = scrollY - restScrollY;
-    let idx = currentIndex();
-    if (idx === restIdx && Math.abs(moved) >= SNAP_INTENT_PX) {
-      idx = Math.max(0, Math.min(entryCache.length - 1, restIdx + Math.sign(moved)));
-    }
-    const top = Math.max(0, entryCache[idx].titleDocTop - cachedDialY);
-    restIdx = idx;
-    restScrollY = top;
-    if (Math.abs(top - scrollY) < 1) return;
-    programmaticScroll = true;
-    window.scrollTo({ top, behavior: "smooth" });
-  }
-
-  function armSnap(delay) {
-    clearTimeout(snapTimer);
-    snapTimer = setTimeout(snapToNearest, delay);
-  }
-
-  function onScrollEnd() {
-    if (programmaticScroll) {
-      programmaticScroll = false;
-      markRest();
-      return;
-    }
-    armSnap(SNAP_IDLE_MS);
-  }
-
-  // Wheel or touch is the reader taking over an in-flight smooth scroll.
-  // Wheel also re-arms the snap with a longer delay: at the end of the page
-  // the wheel no longer scrolls, so no scrollend would ever arrive to settle
-  // an overshoot. While a finger is down nothing snaps.
-  window.addEventListener("wheel", () => {
-    programmaticScroll = false;
-    armSnap(SNAP_IDLE_MS + 120);
-  }, { passive: true });
-  window.addEventListener("touchstart", () => {
-    programmaticScroll = false;
-    clearTimeout(snapTimer);
-  }, { passive: true });
-  window.addEventListener("touchend", () => armSnap(SNAP_IDLE_MS + 120), { passive: true });
-
-  const hasScrollEnd = "onscrollend" in window;
-  if (hasScrollEnd) {
-    window.addEventListener("scrollend", onScrollEnd, { passive: true });
-  }
-
+// The tick marks are brighter while the page is moving.
+(() => {
+  if (reduced) return;
+  const IDLE_MS = 220;
+  let idleTimer = 0;
   window.addEventListener("scroll", () => {
-    if (!programmaticScroll) {
-      userEngaged = true;
-      clearTimeout(snapTimer);
-    }
-    sampleScrollVelocity();
-    schedule();
-    if (!hasScrollEnd) {
-      clearTimeout(scrollEndTimer);
-      scrollEndTimer = setTimeout(onScrollEnd, SCROLLEND_FALLBACK_MS);
-    }
+    root.toggleAttribute("data-scrolling", true);
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => root.toggleAttribute("data-scrolling", false), IDLE_MS);
   }, { passive: true });
-
-  window.addEventListener("resize", () => {
-    measureLayout();
-    schedule();
-  });
-
-  window.visualViewport?.addEventListener("resize", () => {
-    measureLayout();
-    schedule();
-  });
-
-  if (canHoverFine) {
-    window.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse") return;
-      updateCursorBloom(e.clientX, e.clientY);
-      schedule();
-    }, { passive: true });
-    document.documentElement.addEventListener("mouseleave", () => {
-      cursorBloom = 0;
-      schedule();
-    });
-  }
-
-  window.addEventListener("cv:layout", schedule);
-
-  updateFalloff();
-
-  function dockNearest() {
-    measureLayout();
-    if (!entryCache.length) return;
-    if (phoneLayout()) {
-      markRest();
-      updateFalloff();
-      return;
-    }
-    const scrollY = window.scrollY;
-    const dial = cachedDialY;
-    let bestSigned = 0;
-    let bestDist = Infinity;
-    for (let i = 0; i < entryCache.length; i++) {
-      const signed = (entryCache[i].titleDocTop - scrollY) - dial;
-      const d = Math.abs(signed);
-      if (d < bestDist) {
-        bestDist = d;
-        bestSigned = signed;
-      }
-    }
-    if (bestDist >= 1) {
-      programmaticScroll = true;
-      window.scrollTo({ top: Math.max(0, scrollY + bestSigned), left: 0, behavior: "instant" });
-      requestAnimationFrame(() => { programmaticScroll = false; });
-    }
-    markRest();
-    updateFalloff();
-  }
-
-  function ensureDialed() {
-    if (userEngaged || window.scrollY > 2) {
-      userEngaged = true;
-      return;
-    }
-    dockNearest();
-  }
-
-  requestAnimationFrame(ensureDialed);
-  if (document.readyState !== "complete") {
-    window.addEventListener("load", ensureDialed, { once: true });
-  }
-  for (const m of document.querySelectorAll(".cv-entry video, .cv-entry img")) {
-    if (m.tagName === "VIDEO") m.addEventListener("loadedmetadata", ensureDialed, { once: true });
-    else if (!m.complete)     m.addEventListener("load",           ensureDialed, { once: true });
-  }
-  setTimeout(ensureDialed, 600);
-
-  let reflowTimer = 0;
-  function onReflow() {
-    measureLayout();
-    window.dispatchEvent(new CustomEvent("cv:layout"));
-    schedule();
-    clearTimeout(reflowTimer);
-    reflowTimer = setTimeout(() => {
-      if (velEMA !== 0 || programmaticScroll) return;
-      dockNearest();
-    }, 120);
-  }
-  if ("ResizeObserver" in window) {
-    new ResizeObserver(onReflow).observe(document.body);
-  }
-}
+})();
 
 // Just play. iOS rejects the first attempt until a finger is down, so the
 // same call runs once now and again on the first touch. No view checks.
@@ -576,244 +58,155 @@ syncEntryVideos();
 window.addEventListener("touchstart", syncEntryVideos, { capture: true, passive: true });
 window.addEventListener("pointerdown", syncEntryVideos, { capture: true, passive: true });
 
-// The bar is fixed to the bottom on every width. Hoist it out of the intro
-// so that stacking context cannot paint later entries over it.
-const socialBar = document.querySelector(".social-bar");
-
-function syncSocialDock() {
-  if (!socialBar) return;
-  socialBar.classList.remove("is-docked");
-  socialBar.style.transform = "";
-  if (socialBar.parentElement !== document.body) document.body.appendChild(socialBar);
-}
-
-syncSocialDock();
-
-
-// Boot machine. The one place that knows which phase the opening is in.
-// It writes the phase to data-boot and CSS only paints what each phase
-// looks like; nothing else decides.
-//   parked   – set by the page head, everything waits
-//   waking   – the identity links speak in one by one
-//   speaking – the small tick lights up, the intro reads itself out,
-//              then its logos fade in together
-//   settling – the other entries stagger in
-//   (none)   – ready
-// The intro never holds the page hostage. Any scroll, touch, press or key,
-// at any phase, skips straight to ready, so a reader who starts scrolling the
-// moment the page paints gets the whole page rather than a half-lit one.
-if (!reduced && root.hasAttribute("data-boot")) {
-  const PAUSE_BETWEEN_PHASES_MS = 150;
-  const LOGOS_BEFORE_SETTLING_MS = 300;
-  const BOOT_SAFETY_MS = 6000;
-
-  const phoneBoot = phoneLayout();
-
-  /* A flick already in motion fires no fresh touchstart, so watching only for
-     the start of a gesture would miss it. The phone can watch the scroll
-     itself because its boot never scrolls the page; the wide page docks the
-     intro on the lamp, and that move would read as the reader's own. */
-  const SKIP_EVENTS = phoneBoot
-    ? ["wheel", "touchstart", "touchmove", "pointerdown", "keydown", "scroll"]
-    : ["wheel", "touchstart", "pointerdown", "keydown"];
-  const firstItem = entryCache[0];
-  const ease = [0.16, 1, 0.3, 1];
-  const running = [];
-  let finished = false;
-
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  const play = (...args) => {
-    const animation = animate(...args);
-    running.push(animation);
-    return animation;
-  };
-
-  function enterPhase(phase) {
-    if (finished) return false;
-    root.setAttribute("data-boot", phase);
-    return true;
-  }
-
-  // The wide page docks the intro on the lamp before the sequence. On the
-  // phone that scroll would start with the name already gone.
-  if (!phoneBoot && firstItem) {
-    const scrollTarget = Math.max(0, firstItem.titleDocTop - cachedDialY);
-    if (scrollTarget !== window.scrollY) window.scrollTo(0, scrollTarget);
-  }
-  // The lamp is not wired up until the boot ends, so mark the intro as the
-  // dialed entry now.
-  if (firstItem) {
-    tickedEntryIdx = 0;
-    firstItem.el.classList.add("is-acked");
-  }
-
-  // Gives each visible identity line its moment, top to bottom, the same
-  // way the intro's words get theirs. On the phone the links under the lamp
-  // are gone, so the picture, name and title stand in. Returns how long the
-  // links take to arrive.
-  function cueIdentity() {
-    const visible = [...document.querySelectorAll(".cv-id__avatar, .cv-id__line, .cv-id__tagline")]
-      .filter((el) => el.getClientRects().length > 0)
-      .sort((a, b) => {
-        const ra = a.getBoundingClientRect();
-        const rb = b.getBoundingClientRect();
-        return ra.top - rb.top || ra.left - rb.left;
-      });
-    visible.forEach((el, i) => {
-      el.style.setProperty("--word-at", `${WORD_LEAD_MS + i * WORD_STEP_MS}ms`);
-    });
-    return WORD_LEAD_MS + Math.max(0, visible.length - 1) * WORD_STEP_MS;
-  }
-
-  function plugIn() {
-    const rulerAlpha = parseFloat(
-      getComputedStyle(root).getPropertyValue("--ruler-alpha")
-    ) || 0.13;
-    if (detentEl && !phoneBoot) {
-      play(detentEl,
-        { opacity: [0, 1, 1, 0] },
-        { duration: 1.0, times: [0, 0.06, 0.45, 1], ease: easeOut });
+// The opening (see style.css) never holds the reader up. Any scroll, touch,
+// press or key ends it, and so does arriving partway down the page.
+(() => {
+  if (reduced) return;
+  const OPENING = new Set(["word-in", "unroll", "light-up", "rise-in", "rise", "rise-from-below", "uncover-now"]);
+  const READER_ACTS = ["wheel", "touchmove", "pointerdown", "keydown", "scroll"];
+  function endOpening() {
+    READER_ACTS.forEach((type) => window.removeEventListener(type, endOpening));
+    for (const animation of document.getAnimations()) {
+      if (OPENING.has(animation.animationName)) animation.finish();
     }
-    play(".dial-ruler",
-      { clipPath: ["inset(0% 0% 100% 0%)", "inset(0% 0% 0% 0%)"] },
-      { duration: 0.9, delay: 0.15, ease });
-    play(".dial-ruler__track",
-      { opacity: [0, rulerAlpha, rulerAlpha, cachedRulerRestAlpha] },
-      { duration: 1.4, delay: 0.15, times: [0, 0.2, 0.7, 1], ease });
   }
+  READER_ACTS.forEach((type) => window.addEventListener(type, endOpening, { passive: true }));
+  if (window.scrollY > 0) endOpening();
+})();
 
-  // The logos and the other entries come in the same gentle way.
-  const arrival = phoneBoot
-    ? { keyframes: { opacity: [0, 1], x: [-12, 0] }, duration: 0.5, step: 0.06 }
-    : { keyframes: { opacity: [0, 1], y: [16, 0] }, duration: 0.55, step: 0.05 };
-
-  function showLogos() {
-    play(".cv-clients", arrival.keyframes, { duration: arrival.duration, ease });
-    riseSocialBar();
-  }
-
-  // The bar is parked below the screen by CSS; it rises from there.
-  function riseSocialBar() {
-    const bar = document.querySelector(".social-bar");
-    if (!bar) return;
-    const parkedBelow = new DOMMatrix(getComputedStyle(bar).transform).m42;
-    play(bar, { y: [parkedBelow, 0] }, { duration: 0.8, ease });
-  }
-
-  function settle() {
-    return play(".cv-entry", arrival.keyframes,
-      { duration: arrival.duration, delay: stagger(arrival.step), ease });
-  }
-
-  function skipToReady() { finishBoot(); }
-
-  function finishBoot() {
-    if (finished) return;
-    finished = true;
-    running.forEach((animation) => animation.stop());
-    root.removeAttribute("data-boot");
-    document.querySelectorAll(
-      ".theme-toggle__lamp, .cv-id__avatar, .cv-id__line, .cv-id__tagline, .social-bar, .cv-clients, .cv-entry, .dial-ruler__track, .dial-ruler"
-    ).forEach((n) => {
-      n.style.opacity = "";
-      n.style.transform = "";
-      n.style.filter = "";
-      n.style.clipPath = "";
-      n.style.willChange = "";
+// Each picture is under a sheet of the page color until it has loaded, so it
+// fades in instead of popping in. The opening gives every entry its turn; a
+// picture that is ready sooner waits for it.
+(() => {
+  if (reduced) return;
+  function whenLoaded(medium) {
+    return new Promise((resolve) => {
+      let picture = medium;
+      if (medium.tagName === "VIDEO") {
+        if (medium.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return resolve();
+        medium.addEventListener("loadeddata", resolve, { once: true });
+        picture = new Image();
+        picture.src = medium.poster;
+      }
+      if (picture.complete) return resolve();
+      picture.addEventListener("load", resolve, { once: true });
+      picture.addEventListener("error", resolve, { once: true });
     });
-    SKIP_EVENTS.forEach((type) => window.removeEventListener(type, skipToReady));
-    measureLayout();
-    initLamp();
-    syncEntryVideos();
-    syncSocialDock();
   }
-
-  async function runBoot() {
-    const identitySpokenMs = cueIdentity();
-    enterPhase("waking");
-    await wait(identitySpokenMs + PAUSE_BETWEEN_PHASES_MS);
-
-    if (!enterPhase("speaking")) return;
-    plugIn();
-    await wait(introSpokenMs + PAUSE_BETWEEN_PHASES_MS);
-    if (finished) return;
-    showLogos();
-    await wait(LOGOS_BEFORE_SETTLING_MS);
-
-    if (!enterPhase("settling")) return;
-    await settle().finished;
-    finishBoot();
+  for (const stage of document.querySelectorAll(".cv-entry__stage")) {
+    const theme = root.dataset.theme === "light" ? "light" : "dark";
+    const medium = stage.querySelector(`[class*="--${theme}"]`) ?? stage.querySelector("img, video");
+    whenLoaded(medium).then(() => {
+      const rise = stage.getAnimations().find((animation) => animation.animationName === "rise");
+      const wait = rise ? rise.effect.getTiming().delay - rise.currentTime : 0;
+      stage.style.setProperty("--wait", `${Math.max(0, wait)}ms`);
+      stage.classList.add("is-ready");
+    });
   }
+})();
 
-  SKIP_EVENTS.forEach((type) => window.addEventListener(type, skipToReady, { passive: true }));
-
-  /* The opening reads from the top. Arrive partway down instead — a reload
-     that restored the old place, a link straight to an entry — and there is
-     nothing to open with, so the page is simply ready. The wide page docks
-     itself on the lamp first, so only the phone can be arriving mid-page. */
-  if (phoneBoot && window.scrollY > 0) finishBoot();
-  else runBoot().catch(finishBoot);
-  setTimeout(finishBoot, BOOT_SAFETY_MS);
-} else {
-  root.removeAttribute("data-boot");
-  measureLayout();
-  initLamp();
-  syncEntryVideos();
-  syncSocialDock();
-}
-
-// Click-to-dial
-entryCache.forEach((item, i) => {
-  item.el.addEventListener("click", (e) => {
-    if (e.target.closest("a")) return;
-    if (item.el.classList.contains("is-acked")) return;
-    scrollToIndex(i);
+// On a phone, no paragraph of an entry ends on a short last line. CSS asks for
+// this too (text-wrap: balance), but Safari on the iPhone left some of them
+// uneven. So each paragraph gets the narrowest width that still takes the same
+// number of lines, which evens the lines out in any browser.
+(() => {
+  const phone = window.matchMedia("(max-width: 540px)");
+  const paragraphs = [...document.querySelectorAll(".cv-entry__body")].flatMap((body) => {
+    const beats = body.querySelectorAll(".cv-entry__beat");
+    return beats.length ? [...beats] : [body];
   });
-});
 
-if (!reduced) {
-  const track = [...document.querySelectorAll(".dial-ruler__track")];
-  const FADE_IN_MS = 220;
-  const FADE_OUT_MS = 180;
-  const IDLE_MS = 220;
-
-  if (track.length) {
-    let current = null;
-    let idleTimer = 0;
-    let shown = false;
-
-    function fadeIn() {
-      if (shown) return;
-      shown = true;
-      root.setAttribute("data-scrolling", "");
-      current?.stop();
-      current = animate(
-        track,
-        { opacity: cachedRulerAlpha },
-        { duration: FADE_IN_MS / 1000, ease: circOut }
-      );
+  function evenOut(paragraph) {
+    paragraph.style.maxWidth = "";
+    if (!phone.matches) return;
+    const height = paragraph.offsetHeight;
+    if (height < parseFloat(getComputedStyle(paragraph).lineHeight) * 1.5) return;
+    let fits = Math.ceil(paragraph.getBoundingClientRect().width);
+    const unbroken = [...paragraph.querySelectorAll("a, .keep-together")];
+    let tooNarrow = Math.max(0, ...unbroken.map((part) => Math.ceil(part.getBoundingClientRect().width) - 1));
+    while (fits - tooNarrow > 1) {
+      const width = Math.floor((fits + tooNarrow) / 2);
+      paragraph.style.maxWidth = `${width}px`;
+      if (paragraph.offsetHeight > height) tooNarrow = width;
+      else fits = width;
     }
-
-    function fadeOut() {
-      if (!shown) return;
-      shown = false;
-      root.removeAttribute("data-scrolling");
-      current?.stop();
-      current = animate(
-        track,
-        { opacity: cachedRulerRestAlpha },
-        { duration: FADE_OUT_MS / 1000, ease: easeOut }
-      );
-    }
-
-    window.addEventListener("scroll", () => {
-      if (root.hasAttribute("data-boot")) return;
-      fadeIn();
-      clearTimeout(idleTimer);
-      idleTimer = setTimeout(fadeOut, IDLE_MS);
-    }, { passive: true });
+    paragraph.style.maxWidth = `${fits}px`;
   }
-}
+
+  let evenedAt = 0;
+  function evenAll() {
+    if (window.innerWidth === evenedAt) return;
+    evenedAt = window.innerWidth;
+    paragraphs.forEach(evenOut);
+  }
+  evenAll();
+  window.addEventListener("resize", evenAll);
+})();
+
+// Recent experience. Hovering, focusing or tapping a logo shows what I did
+// for that team in one small label above it. The label is shared, so moving
+// across the grid slides it from logo to logo.
+(() => {
+  const grid = document.querySelector(".cv-clients");
+  const tip = document.querySelector(".cv-clients-tip");
+  if (!grid || !tip) return;
+  const GAP = 8;
+  let shown = null;
+
+  // A wrapped label keeps the full width it was allowed, which leaves an
+  // empty strip on its right. This trims it to its longest line.
+  function fitToWords() {
+    tip.style.width = "";
+    const words = document.createRange();
+    words.selectNodeContents(tip);
+    const { paddingLeft, paddingRight } = getComputedStyle(tip);
+    const width = words.getBoundingClientRect().width + parseFloat(paddingLeft) + parseFloat(paddingRight);
+    tip.style.width = `${Math.ceil(width)}px`;
+  }
+
+  function place(button) {
+    const area = grid.getBoundingClientRect();
+    const mark = button.querySelector(".cv-clients__logo").getBoundingClientRect();
+    const middle = mark.left + mark.width / 2 - area.left;
+    const x = Math.max(0, Math.min(area.width - tip.offsetWidth, middle - tip.offsetWidth / 2));
+    const y = grid.offsetTop + mark.top - area.top - GAP - tip.offsetHeight;
+    tip.style.setProperty("--x", `${Math.round(x)}px`);
+    tip.style.setProperty("--y", `${Math.round(y)}px`);
+  }
+
+  function show(button) {
+    if (button === shown) return;
+    const travels = !!shown && !!button && !reduced;
+    shown?.classList.remove("is-shown");
+    shown = button;
+    grid.classList.toggle("has-shown", !!shown);
+    tip.classList.toggle("is-open", !!shown);
+    if (!shown) return;
+    shown.classList.add("is-shown");
+    tip.textContent = document.getElementById(shown.getAttribute("aria-describedby")).textContent;
+    tip.classList.toggle("is-instant", !travels);
+    fitToWords();
+    place(shown);
+  }
+
+  for (const button of grid.querySelectorAll("button")) {
+    button.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse") show(button);
+    });
+    button.addEventListener("focus", () => show(button));
+    button.addEventListener("click", () => show(button));
+  }
+  grid.addEventListener("pointerleave", (event) => {
+    if (event.pointerType === "mouse") show(null);
+  });
+  grid.addEventListener("focusout", (event) => {
+    if (!grid.contains(event.relatedTarget)) show(null);
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "mouse" && !grid.contains(event.target)) show(null);
+  });
+  window.addEventListener("resize", () => show(null));
+})();
 
 // Spatial tooltip. One window for every icon: it travels and resizes, and
 // the label strip counter-slides so the word stays put inside the window.

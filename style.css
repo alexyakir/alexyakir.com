@@ -1,145 +1,30 @@
-@property --lamp-intensity {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-
 :root,
 :root[data-theme="light"] {
   --ink:         #0a0a0a;
   --ink-strong:  #000;
-  --ink-soft:    #929292;
   --blue:        #2563eb;
-  --blue-soft:   rgba(37, 99, 235, 0.45);
   --surface:     #ffffff;
-  --surface-end: #ffffff;
-
-  --ruler-alpha: 0.13;
-  --ruler-rest-alpha: 0.07;
-
-  --ink-lit:     #1e40af;
-  --ink-fade:    color-mix(in srgb, var(--ink-soft) 70%, var(--surface));
-  --ink-lit-fade: var(--ink);
-  --ink-lit-rest: var(--ink);
-  /* Entry text infusion is calmer than the identity-column blue: a
-     desaturated dark slate, only slightly lighter than --ink-lit-fade so
-     the gradient reads as "lit edge → settled ink", not "blue → black". */
-  --text-lit: #2c3653;
-
-  --lamp-fill: #1d4ed8;
-  /* Light mode can't paint light: box-shadow only darkens a white surface,
-     so a long beam renders as a grey smear — a dirty screen, not a glow.
-     The lamp here is an LED seen in daylight: the source visibly burns
-     (saturated blue, hot at the filament) but the throw dies within
-     ~70px. Long-throw layers are dark mode's alone. All three states
-     keep the same 7-layer shape so box-shadow transitions interpolate
-     layer-for-layer; the last layer idles at alpha 0 as headroom. */
-  --lamp-glow:
-    0 0px    1px  rgba( 29,  78, 216, 1.00),
-    0 1px    2px  rgba( 29,  78, 216, 0.92),
-    0 3px    5px  rgba( 37,  99, 235, 0.78),
-    0 7px   11px  rgba( 59, 130, 246, 0.50),
-    0 14px  22px  rgba( 90, 150, 250, 0.25),
-    0 24px  40px  rgba(120, 170, 255, 0.10),
-    0 42px  70px  rgba(150, 190, 255, 0.00);
-  --lamp-glow-hover:
-    0 0px    1px  rgba( 29,  78, 216, 1.00),
-    0 1px    2px  rgba( 29,  78, 216, 1.00),
-    0 3px    5px  rgba( 37,  99, 235, 0.90),
-    0 7px   11px  rgba( 59, 130, 246, 0.62),
-    0 14px  22px  rgba( 90, 150, 250, 0.35),
-    0 24px  40px  rgba(120, 170, 255, 0.16),
-    0 42px  70px  rgba(150, 190, 255, 0.06);
-  --lamp-glow-peak:
-    0 0px    1px  rgba( 29,  78, 216, 1.00),
-    0 1px    2px  rgba( 29,  78, 216, 1.00),
-    0 3px    5px  rgba( 37,  99, 235, 1.00),
-    0 7px   11px  rgba( 59, 130, 246, 0.80),
-    0 14px  22px  rgba( 90, 150, 250, 0.48),
-    0 24px  40px  rgba(120, 170, 255, 0.24),
-    0 42px  70px  rgba(150, 190, 255, 0.10);
+  /* Running text and titles: a desaturated dark slate on the light page,
+     plain white on the dark one. */
+  --text-lit:    #2c3653;
+  --ruler-moving: 0.13;
+  --ruler-resting: 0.07;
 }
 
 :root[data-theme="dark"] {
   --ink:         #fafafa;
   --ink-strong:  #fff;
-  --ink-soft:    #a3a3a3;
   --blue:        #7aa2ff;
-  --blue-soft:   rgba(122, 162, 255, 0.4);
   --surface:     #0a0a0a;
-  --surface-end: #0a0a0a;
-
-  --ruler-alpha: 0.24;
-  --ruler-rest-alpha: 0.12;
-
-  --ink-lit:      #ffffff;
-  /* Trailing color of the lit sweep. Pulled brighter than rest --ink-soft
-     (#a3a3a3) so the band's leading edge has something to read against —
-     the directional sweep needs a luminance step at the band edge to
-     register as "moving across the text" rather than a uniform fade.
-     Mirrors light mode's near-black trailing (which contrasts hard with
-     light mode's gray rest); here we go toward white instead, since the
-     surface is dark and "lit" means brighter, not darker. */
-  --ink-lit-fade: color-mix(in srgb, var(--ink-lit) 80%, var(--surface));
-  --ink-lit-rest: color-mix(in srgb, var(--ink-lit) 35%, var(--surface));
-  /* Dark mode keeps the lit edge as bright white — same role as light
-     mode's --text-lit but at maximum luminance, since the surface here
-     is dark and the text needs to read as "lit". */
-  --text-lit: var(--ink-lit);
-
-  --lamp-fill: #ffffff;
-  --lamp-glow:
-    0 0px      1px  rgba(255, 255, 255, 1.00),
-    0 1px      2px  rgba(255, 255, 255, 0.95),
-    0 3px      5px  rgba(235, 245, 255, 0.75),
-    0 7px     11px  rgba(210, 230, 255, 0.62),
-    0 14px    22px  rgba(180, 215, 255, 0.48),
-    0 24px    40px  rgba(160, 200, 255, 0.36),
-    0 42px    70px  rgba(145, 190, 255, 0.28),
-    0 70px   115px  rgba(135, 185, 250, 0.23),
-    0 110px  180px  rgba(125, 175, 245, 0.22),
-    0 170px  270px  rgba(120, 170, 240, 0.17),
-    0 260px  400px  rgba(115, 165, 235, 0.12),
-    0 380px  560px  rgba(112, 162, 232, 0.080),
-    0 550px  780px  rgba(110, 160, 230, 0.050),
-    0 780px 1080px  rgba(108, 158, 228, 0.030);
-  --lamp-glow-hover:
-    0 0px      1px  rgba(255, 255, 255, 1.00),
-    0 1px      2px  rgba(255, 255, 255, 1.00),
-    0 3px      5px  rgba(245, 250, 255, 0.92),
-    0 7px     11px  rgba(220, 238, 255, 0.78),
-    0 14px    22px  rgba(195, 222, 255, 0.62),
-    0 24px    40px  rgba(175, 212, 255, 0.48),
-    0 42px    70px  rgba(158, 200, 255, 0.38),
-    0 70px   115px  rgba(145, 192, 250, 0.30),
-    0 110px  180px  rgba(138, 185, 245, 0.28),
-    0 170px  270px  rgba(132, 178, 240, 0.22),
-    0 260px  400px  rgba(128, 174, 235, 0.15),
-    0 380px  560px  rgba(125, 170, 232, 0.10),
-    0 550px  780px  rgba(122, 167, 230, 0.062),
-    0 780px 1080px  rgba(118, 163, 225, 0.038);
-  --lamp-glow-peak:
-    0 0px      1px  rgba(255, 255, 255, 1.00),
-    0 1px      2px  rgba(255, 255, 255, 1.00),
-    0 3px      5px  rgba(245, 250, 255, 1.00),
-    0 7px     11px  rgba(220, 238, 255, 0.95),
-    0 14px    22px  rgba(195, 222, 255, 0.82),
-    0 24px    40px  rgba(175, 212, 255, 0.68),
-    0 42px    70px  rgba(158, 200, 255, 0.54),
-    0 70px   115px  rgba(145, 192, 250, 0.42),
-    0 110px  180px  rgba(138, 185, 245, 0.36),
-    0 170px  270px  rgba(132, 178, 240, 0.28),
-    0 260px  400px  rgba(128, 174, 235, 0.18),
-    0 380px  560px  rgba(125, 170, 232, 0.12),
-    0 550px  780px  rgba(122, 167, 230, 0.075),
-    0 780px 1080px  rgba(118, 163, 225, 0.045);
+  --text-lit:    #ffffff;
+  --ruler-moving: 0.24;
+  --ruler-resting: 0.12;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 /* Headings inherit weight + size from body so the only weight bump in the
-   system happens at .cv-entry__title — h1/h2 browser defaults (bold,
-   larger) would otherwise leak a third weight into the layout. */
+   system happens at .cv-entry__title and the name. */
 h1, h2, h3, h4, h5, h6 {
   font-size: inherit;
   font-weight: inherit;
@@ -150,22 +35,23 @@ html {
   scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
 :root {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 
   /* Type system. --base-fs and --base-lh are the single source of truth
-     for the body's font-size and line-height; --lamp-gap is derived from
-     them so vertical rhythm runs on a 1lh grid. Both columns anchor their
-     first text line at --dial-y (identity via tick-y + toggle height,
-     body via the ::before spacer + scroll-margin), so rows align across
-     the gap; the lamp sits one lamp-gap minus --lamp-nudge above them. */
-  --base-fs: 18px;
+     for the body's font-size and line-height; --line is one line of it,
+     and all vertical spacing is counted in those lines. */
+  --base-fs: 17px;
   --base-lh: 1.5;
   --weight-mid: 500;
 
-  --lamp-gap: calc(var(--base-fs) * var(--base-lh));
+  --line: calc(var(--base-fs) * var(--base-lh));
 
   /* A signup control's height and its type, which are set apart on purpose.
      The height follows the page's line rhythm, so the row lands on the same
@@ -175,130 +61,139 @@ html {
      zooming the page when the field takes focus. Tying the height to the page
      rather than to the control's own line is what lets the type shrink on its
      own and leave the row its air. */
-  --control-h: calc(1.5 * var(--lamp-gap));
+  --control-h: calc(1.5 * var(--line));
   --control-fs: 16px;
+}
 
-  --room-below-for-media: 640px;
-  --dial-rest:      42svh;
-  --dial-fit-media: calc(100svh - var(--room-below-for-media));
-
-  /* Static svh with a rem floor: never shifts mid-scroll when mobile URL bars
-     retract, and never collapses to <=0px on short viewports. */
-  --dial-y: clamp(5.5rem, min(var(--dial-rest), var(--dial-fit-media)), 42svh);
-
-  /* Optical correction pulling the lamp nearer the text than a full
-     lamp-gap — a text row's leading makes the raw gap read too airy.
-     Applied twice, once per column: --tick-y lifts the lamp toward the
-     dialed title, and .theme-toggle sheds the same amount so the identity
-     lines start at exactly --dial-y too. Both columns share one 1lh grid
-     anchored at the dial; the nudge lives only between the lamp and the
-     first line of text. */
-  --lamp-nudge: 10px;
-
-  /* Lamp line: one lamp-gap above the dial, nudged nearer the title. */
-  --tick-y: calc(var(--dial-y) - var(--lamp-gap) + var(--lamp-nudge));
+/* A phone is read at arm's length and tapped with a thumb, so a touch screen
+   gets larger text than a mouse. */
+@media (pointer: coarse) {
+  :root { --base-fs: 20px; }
 }
 
 .workbench {
   min-height: 100lvh;
   overflow-x: clip;
-  background: linear-gradient(180deg, var(--surface), var(--surface-end));
-  background-attachment: fixed;
+  background: var(--surface);
   color: var(--ink);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Inter, sans-serif;
   font-size: var(--base-fs);
   line-height: var(--base-lh);
-  /* Three weights, no more: body sets the default light weight (used by every
-     line of identity column, entry body, intro), --weight-mid lifts the two
-     things you click — entry links and the signup button — just off the page,
-     and entry titles take the top weight. */
+  /* Three weights, no more: body sets the default light weight, --weight-mid
+     lifts the two things you click (entry links and the signup button) just
+     off the page, and the name and entry titles take the top weight. */
   font-weight: 300;
 }
 
+/* One column at every width. It sits above the field of loose pixels. */
 .cv {
-  max-width: 775px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns:
-    [id-start] max-content
-    [id-end spine-start] 6px
-    [spine-end content-start] minmax(0, 1fr)
-    [content-end];
-  column-gap: clamp(9px, 4.5vw, 37px);
-  align-items: start;
+  position: relative;
+  z-index: 1;
+  max-width: 500px;
+  margin-inline: auto;
+  padding: clamp(3.25rem, 9svh, 6rem) 20px 12rem;
 }
 
 .cv-id {
-  grid-column: id-start / id-end;
-  display: flex;
-  flex-direction: column;
-  position: sticky;
+  color: var(--text-lit);
+}
+
+/* The portrait is drawn on a 55 by 82 grid, and every square of it is needed to
+   recognize the face. So the drawing is never resized. Only its squares are, and
+   always to a whole number of screen pixels, so all are sharp and the same
+   size. pixels.js sees to that on less common screens. */
+.portrait {
+  --cell: 1px;
+  position: relative;
+  display: block;
+  width: calc(55 * var(--cell));
+  height: calc(82 * var(--cell));
+  margin-block-end: var(--line);
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Phones have sharper screens: two screen pixels per square instead of three. */
+@media (min-resolution: 2.5dppx), (-webkit-min-device-pixel-ratio: 2.5) {
+  .portrait {
+    --cell: 0.66667px;
+  }
+}
+
+/* The face is small, so the area that takes a tap or a hover is larger. */
+.portrait::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+.portrait:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+.portrait__art,
+.portrait__pixels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+:root[data-theme="dark"]  .portrait__art[data-theme="light"],
+:root[data-theme="light"] .portrait__art[data-theme="dark"],
+.portrait.is-live .portrait__art {
+  visibility: hidden;
+}
+
+/* The scattered particles of the portrait (see pixels.js). Fixed behind the
+   page. It stops short of the blurred strip at the bottom, so the blur never
+   has to be redrawn because a particle moved under it. */
+.pixel-field {
+  position: fixed;
+  z-index: 0;
   top: 0;
-  height: 100svh;
-  padding-top: var(--tick-y);
+  left: 0;
+  width: 100%;
+  height: calc(100% - 150px);
+  pointer-events: none;
 }
 
-.cv-id__line {
-  --line-falloff: var(--desktop-falloff, 1);
-  /* Solid glyph fill modulated by inverse-square falloff (--line-falloff) and
-     kinetic dynamo surge (--lamp-intensity). Never combine background-clip: text
-     (color: transparent) with text-shadow on the same element — Safari/Firefox
-     paint text-shadow on top of transparent glyph interiors, muddying the text. */
-  color: color-mix(
-    in srgb,
-    var(--ink-lit) calc(clamp(0, var(--line-falloff, 1) * 0.72 + var(--lamp-intensity) * var(--line-falloff, 1) * 0.65, 1) * 100%),
-    var(--ink-lit-rest)
-  );
-  /* Halo bloom radiating from the lamp. Two stops: a sharper inner glow + a
-     softer wider one, both modulated by --lamp-intensity (scroll/cursor) and
-     --line-falloff (per-line distance from the lamp). At rest both terms are
-     ~0, so the shadow vanishes; under scroll the upper lines bloom hardest
-     and the bottom lines barely register — light decays with distance. */
-  text-shadow:
-    0 0 calc(var(--lamp-intensity) * var(--line-falloff, 1) * 14px)
-      color-mix(in srgb, var(--blue-soft)
-        calc(var(--lamp-intensity) * var(--line-falloff, 1) * 90%),
-        transparent),
-    0 0 calc(var(--lamp-intensity) * var(--line-falloff, 1) * 38px)
-      color-mix(in srgb, var(--blue-soft)
-        calc(var(--lamp-intensity) * var(--line-falloff, 1) * 50%),
-        transparent);
+/* Tick marks to the left of the column, or on the edge of the screen when
+   there is no room beside it. They stay put, rest dim, and brighten while the
+   page moves (data-scrolling is set in script.js). One tick is one 10px tile,
+   so the spacing is even at any screen height. */
+.ruler {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  left: max(0px, calc(50% - 273px));
+  width: 6px;
+  height: 100lvh;
+  pointer-events: none;
+  color: var(--ink);
+  background: linear-gradient(currentColor 1px, transparent 1px) 0 0 / 100% 10px;
+  -webkit-mask: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+          mask: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+  opacity: var(--ruler-resting);
+  transition: opacity 180ms ease-out;
 }
 
-.cv-id__link { text-decoration: none; }
-
-/* On the wide page the name stays a direct line in the rail. The tagline
-   only exists beside the narrow orb. */
-.cv-id__copy { display: contents; }
-.cv-id__tagline { display: none; }
-.cv-id__avatar { display: none; }
-
-.cv-id__short { display: none; }
-
-@media (hover: hover) and (pointer: fine) {
-  .cv-id__link::after {
-    content: "→";
-    display: inline-block;
-    margin-left: 6px;
-    color: var(--ink-lit);
-    opacity: 0;
-    transform: translateX(-8px);
-    transition:
-      opacity   180ms cubic-bezier(0.32, 0.72, 0, 1),
-      transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  .cv-id__link:hover::after {
-    opacity: 1;
-    transform: translateX(0);
-  }
+:root[data-scrolling] .ruler {
+  opacity: var(--ruler-moving);
+  transition: opacity 220ms cubic-bezier(0, 0.55, 0.45, 1);
 }
 
-.cv-body {
-  grid-column: content-start / content-end;
-  display: flex;
-  flex-direction: column;
-  max-width: min(450px, 54ch);
-}
+/* Same size and weight as the entry titles. */
+.cv-id__name { font-weight: 800; }
+
+.cv-body { margin-top: calc(3 * var(--line)); }
+
 /* Picture box. Stays fully opaque: fading this box is what makes iOS Safari
    drop playback. translateZ keeps the hardware video layer inside the stage,
    so the phone does not draw the video on top of the page. Stacked theme cuts
@@ -307,7 +202,7 @@ html {
 .cv-entry__stage {
   container-type: inline-size;
   display: grid;
-  margin-block-start: var(--lamp-gap);
+  margin-block-start: var(--line);
   isolation: isolate;
   transform: translateZ(0);
 }
@@ -325,18 +220,6 @@ html {
 .cv-entry__video {
   border-radius: 18px;
   pointer-events: none;
-}
-/* Portrait media would run past the viewport bottom when its entry is
-   dialed. Cap its height to the room below the dial minus the title, two
-   body lines, the stage margin and a line of air, and let width follow the
-   aspect ratio from the width/height attributes. */
-.cv-entry__video--portrait {
-  justify-self: start;
-  width: auto;
-  height: min(
-    calc(100cqi * 1080 / 858),
-    calc(100svh - var(--dial-y) - 5 * var(--lamp-gap))
-  );
 }
 /* The shelf is a hard rectangle. The shared 18px radius bites into it,
    so this clip uses the small radius already on the theme toggle. */
@@ -371,31 +254,20 @@ html {
   visibility: hidden;
   pointer-events: none;
 }
-.cv-body::before { content: ""; display: block; block-size: var(--dial-y); }
-.cv-body::after  { content: ""; display: block; block-size: calc(100lvh - var(--dial-y) - 2lh); }
+/* Space between entries is margin, not padding, so an entry's box is exactly
+   title through picture. */
+.cv-entry + .cv-entry { margin-top: calc(3 * var(--line)); }
 
-/* Inter-entry rhythm. The empty band above each title (where the lamp's
-   halo reads) lives as MARGIN between entries, not padding inside them.
-   That keeps each cv-entry's bounding rect honest — its box is exactly
-   title-through-video, so the hover pill can envelope the entry without
-   inheriting a phantom band of padding above the title. The first entry
-   has its breathing room from cv-body::before (= --dial-y); subsequent
-   entries get 3 line-heights of margin = 1lh halo room + 2lh structural. */
-.cv-intro + .cv-entry,
-.cv-entry + .cv-entry { margin-top: calc(3 * var(--lamp-gap)); }
-
-/* Anchor jumps (#shadow-stack) land the title on the dial. This is a
-   per-entry scroll-margin, not scroll-padding on html: scroll-padding also
-   applies to focus scrolling, and the sticky lamp and identity links sit
-   inside that top band, so focusing them scrolled the page to the top. */
-.cv-intro,
+/* A link straight to an entry leaves some air above its title. */
 .cv-entry {
   position: relative;
   isolation: isolate;
+  display: flex;
+  flex-direction: column;
   color: var(--text-lit);
-  scroll-margin-top: var(--dial-y);
+  scroll-margin-top: calc(2 * var(--line));
 }
-.cv-entry { display: flex; flex-direction: column; }
+
 /* h2 default is bold + larger; pull both back to body so the only weight
    bump in the system happens on .cv-entry__title — nowhere else. */
 .cv-entry__head { font-size: inherit; font-weight: inherit; width: fit-content; }
@@ -404,11 +276,10 @@ html {
    and wraps as if the property were unset. Path is longer than that, so
    each beat is its own block and stays under the cap. */
 .cv-entry__body,
-.cv-intro__text { width: fit-content; max-width: 54ch; text-wrap: balance; }
-/* Running text sits a touch quieter than its title. Colour, not opacity:
-   script.js animates opacity on the intro text. Links inherit it. */
+.cv-id__line { width: fit-content; max-width: 54ch; text-wrap: balance; }
+/* Running text sits a touch quieter than its title. Links inherit it. */
 .cv-entry__body,
-.cv-intro__text { color: color-mix(in srgb, var(--text-lit) 85%, transparent); }
+.cv-id__line { color: color-mix(in srgb, var(--text-lit) 85%, transparent); }
 .cv-entry__beat { display: block; text-wrap: balance; }
 
 /* A phrase that reads as one idea never splits across lines. Links are
@@ -416,51 +287,99 @@ html {
 .keep-together,
 .cv-entry__body a { white-space: nowrap; }
 
-#path .cv-entry__body { width: 100%; }
-.cv-entry__body + .cv-entry__body { margin-block-start: var(--lamp-gap); }
+.cv-entry__body + .cv-entry__body { margin-block-start: var(--line); }
 
-/* Team logo grid — part of the intro, three columns on fixed rows of
-   two lines each. Each track is the mark itself, and the gutter is one
-   row tall, so the block starts on the paragraph's left edge and stops
-   short of its right. Column one holds the matching wide wordmarks
-   (NanoCo, HoneyBook, Navina) and centres them. Column three holds the
-   next match (Shopify, NanoClaw, Figma) and aligns them to the end of
-   that track, so the block's right edge is theirs. The middle marks
-   stay centred in their own track.
-   The vw cap only keeps that gutter inside a narrow phone.
-   Plain marks, not links: the grid credits teams without sending visitors away.
+/* Recent experience: nine marks, three to a row, on fixed rows of two lines
+   each. The outer columns hang from the column's two edges, so the grid is
+   as wide as the pictures under it. The middle marks are centred.
 
    Heights give every mark the same "stain": blurred at reading distance
-   (3px Gaussian) and thresholded at 20% ink, each covers ~920px² at desktop
-   size. Wide wordmarks (HoneyBook, NanoCo) therefore sit short, compact or
-   light ones (Agoda, Anima) tall. --logo-scale follows the phone type scale. */
+   (3px Gaussian) and thresholded at 20% ink, each covers about the same
+   area. Wide wordmarks (HoneyBook, NanoCo) therefore sit short, compact or
+   light ones (Agoda) tall. */
 .cv-clients {
   --logo-scale: 1;
   list-style: none;
   display: grid;
   grid-template-columns: repeat(3, max-content);
-  grid-auto-rows: calc(var(--lamp-gap) * 2);
-  column-gap: min(calc(var(--lamp-gap) * 2), 8vw);
-  row-gap: 6px;
-  margin-block-start: calc(var(--lamp-gap) / 2);
-  width: max-content;
-  max-width: 100%;
-  color: inherit;
-  cursor: default;
-  user-select: none;
-  -webkit-user-select: none;
+  grid-auto-rows: calc(var(--line) * 2.25);
+  justify-content: space-between;
+  /* Room for the label of a first-row logo under the entry's title. */
+  margin-block-start: var(--line);
 }
 
-.cv-clients__item {
+@media (pointer: coarse) {
+  .cv-clients {
+    --logo-scale: 1.06;
+    margin-block-start: calc(var(--line) * 1.25);
+  }
+}
+
+.cv-clients__team {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 180ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* Last column: a shorter mark hangs from the block's right edge. */
-.cv-clients__item:nth-child(3n) {
-  justify-content: flex-end;
+.cv-clients__item:nth-child(3n + 1) .cv-clients__team { justify-content: flex-start; }
+.cv-clients__item:nth-child(3n) .cv-clients__team { justify-content: flex-end; }
+
+/* The chosen team stays lit and the rest step back. */
+.cv-clients.has-shown .cv-clients__team:not(.is-shown) { opacity: 0.35; }
+
+.cv-clients__team:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* What I did for the team under the pointer. Same small plate as the labels
+   on the social bar. */
+.cv-clients-tip {
+  --x: 0px;
+  --y: 0px;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(100%, 360px);
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #0a0a0a;
+  color: #fafafa;
+  font-size: 13px;
+  line-height: 1.35;
+  text-wrap: balance;
+  pointer-events: none;
+  opacity: 0;
+  translate: var(--x) var(--y);
+  transition:
+    opacity 140ms cubic-bezier(0.32, 0.72, 0, 1),
+    translate 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:root[data-theme="dark"] .cv-clients-tip { background: #262626; }
+
+.cv-clients-tip.is-open { opacity: 1; }
+
+.cv-clients-tip.is-instant { transition-property: opacity; }
+
+@media (pointer: coarse) {
+  .cv-clients-tip {
+    max-width: min(100%, 250px);
+    font-size: 14px;
+  }
 }
 
 .cv-clients__logo {
@@ -485,15 +404,6 @@ html {
 }
 .cv-clients__logo--honeybook { --logo-h: 9.5px; }
 .cv-clients__logo--navina    { --logo-h: 20px; }
-
-@media (hover: hover) and (pointer: fine) {
-  /* Pointer affordance only on entries that aren't already at the dial —
-     clicking a dialed entry is a no-op and shouldn't pretend otherwise. */
-  .cv-intro:not(.is-acked),
-  .cv-entry:not(.is-acked) {
-    cursor: pointer;
-  }
-}
 
 a {
   color: inherit;
@@ -666,466 +576,23 @@ a:focus-visible {
     transition: opacity 120ms linear;
   }
 }
-
-.theme-toggle {
-  position: relative;
-  display: flex;
-  width: 100%;
-  /* One lamp-gap minus the same nudge --tick-y added: the toggle starts at
-     tick-y (= dial-y − lamp-gap + nudge), so shedding the nudge here lands
-     the first identity line at exactly dial-y — level with the intro's
-     first line and every dialed entry title across the gap. */
-  height: calc(var(--lamp-gap) - var(--lamp-nudge));
-  padding: 0;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* Invisible hit-area extender. The lamp itself is 2px tall and the
-   button box is lamp-gap minus the nudge (~17px desktop / 14px mobile) —
-   both below the 40×40 touch minimum. Pseudo centres a 44px target on the
-   lamp's optical position (top: 1px = lamp half-height) so the click
-   feel matches what the eye is aiming at, while the layout box stays
-   put. The empty sticky column above the lamp absorbs the upward
-   extension; the downward extension stays clear of the first identity
-   line. */
-.theme-toggle::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 1px;
-  height: 44px;
-  transform: translateY(-50%);
-}
-
-.theme-toggle:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.theme-toggle__lamp {
-  position: relative;
-  width: 100%;
-  height: 2px;
-  background: var(--lamp-fill);
-  box-shadow: var(--lamp-glow);
-  clip-path: inset(0 -9999px -9999px -9999px);
-  /* ease-out matches the rest of the system (shared expo-out family). The
-     keyword `ease` is ease-in-out and accelerates at the end, which reads
-     as heavy on a state change. */
-  transition:
-    opacity    260ms cubic-bezier(0.32, 0.72, 0, 1),
-    background 220ms cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow 240ms cubic-bezier(0.32, 0.72, 0, 1),
-    transform  120ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-/* On the wide page the lamp rests out of sight. It comes on while the page
-   moves (script.js sets data-scrolling), and under a pointer or keyboard
-   focus, since it is also the theme switch. */
-@media (min-width: 1201px) and (prefers-reduced-motion: no-preference) {
-  .theme-toggle__lamp { opacity: 0; }
-  :root[data-scrolling] .theme-toggle__lamp,
-  .theme-toggle:hover .theme-toggle__lamp,
-  .theme-toggle:focus-visible .theme-toggle__lamp { opacity: 1; }
-}
-
-.theme-toggle:hover .theme-toggle__lamp {
-  box-shadow: var(--lamp-glow-hover);
-}
-
-/* Press feedback. The lamp is the page's primary button — without an
-   active state the click feels inert because -webkit-tap-highlight-color
-   is suppressed. scaleY(0.6) compresses the filament along its short
-   axis only, so the glow halo barely shifts but the bar visibly dims —
-   reads as a press, not a relocation. */
-.theme-toggle:active .theme-toggle__lamp {
-  transform: scaleY(0.6);
-}
-
-.theme-toggle__lamp::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--lamp-fill);
-  box-shadow: var(--lamp-glow-peak);
-  clip-path: inset(0 -9999px -9999px -9999px);
-  opacity: var(--lamp-intensity);
-  pointer-events: none;
-  transition:
-    background 220ms cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow 240ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-/* overflow-y: clip contains the tall track vertically. */
-.dial-ruler {
-  grid-column: spine-start / spine-end;
-  position: sticky;
-  top: 0;
-  height: 100lvh;
-  width: 6px;
-  pointer-events: none;
-  overflow-x: visible;
-  overflow-y: clip;
-}
-
-/* Tall fixed-pixel track clipped by the parent's overflow-y. Rendering the
-   gradient into a 10000px box (vs. a viewport-sized one) sidesteps the
-   subpixel rounding that makes repeating-linear-gradient stripes drift
-   unevenly when element height isn't a clean multiple of the 10px pattern.
-   Viewport resize moves the parent, not the gradient — tick spacing stays
-   stable. A tick lands at track-y 5000, which maps to viewport-y --tick-y.
-
-   The edge fade masks only the track, positioned back into viewport space, so
-   the detent at --tick-y stays at full strength even on short viewports where
-   the lamp line falls inside the faded top band. */
-.dial-ruler__track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(var(--tick-y) - 5000px);
-  height: 10000px;
-  opacity: var(--ruler-rest-alpha);
-  will-change: opacity;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    currentColor 0,
-    currentColor 1px,
-    transparent 1px,
-    transparent 10px
-  );
-  color: var(--ink);
-  --ruler-fade: linear-gradient(to bottom,
-    transparent 0%,
-    #000 18%,
-    #000 82%,
-    transparent 100%);
-  -webkit-mask: var(--ruler-fade) 0 calc(5000px - var(--tick-y)) / 100% 100lvh no-repeat;
-          mask: var(--ruler-fade) 0 calc(5000px - var(--tick-y)) / 100% 100lvh no-repeat;
-}
-
-.dial-ruler__detent {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: var(--tick-y);
-  height: 1px;
-  background: var(--lamp-fill);
-  opacity: 0;
-  transform: scaleX(1);
-  transform-origin: 0 50%;
-  /* Only opacity is animated (detentPulse in script.js). transform stays
-     static, so listing it here was a speculative hint. */
-  will-change: opacity;
-  pointer-events: none;
-}
-
-/* Boot. The boot machine in script.js sets data-boot to the phase it is
-   in (parked, waking, speaking, settling) and removes it when ready. These
-   rules only paint each phase; motion.dev moves the rest in. */
-:root[data-boot] .theme-toggle__lamp { opacity: 0; }
-
-/* Words arrive whole, one at a time at speaking pace, no fade or slide.
-   Each one's moment is --word-at, set in script.js. The identity links
-   speak while waking, the intro while speaking. */
-@keyframes word-in { from { opacity: 0; } }
-:root[data-boot="waking"] :is(.cv-id__avatar, .cv-id__line, .cv-id__tagline),
-:root[data-boot="speaking"] .cv-intro__word {
-  animation: word-in 0s both;
-  animation-delay: var(--word-at);
-}
-:root[data-boot="parked"] :is(.cv-id__avatar, .cv-id__line, .cv-id__tagline),
-:root:is([data-boot="parked"], [data-boot="waking"]) :is(.cv-intro__word, .dial-ruler__track) {
-  opacity: 0;
-}
-
-/* The logos and entries are parked off their rest line, and come in
-   gently. Short distances (12–16px) read as settling in. */
-:root[data-boot] :is(.cv-clients, .cv-entry) {
-  opacity: 0;
-  transform: translateY(16px);
-  will-change: opacity, transform;
-}
-
-/* The bottom bar waits below the screen and rises in with the logos.
-   Below the page is not enough on a phone, where the browser's own bar
-   can float over that strip, so it parks a little further down. */
-:root[data-boot] .social-bar {
-  transform: translateY(calc(100% + 120px + env(safe-area-inset-bottom, 0px)));
-}
-
-/* While booting, force instant snap so the browser's initial dial-alignment
-   lands at t=0 instead of smooth-snapping into place after the sequence. */
-:root[data-boot] {
-  scroll-behavior: auto;
-}
-
-/* Narrow window. One column, capped, everything already lit. No lamp, no
-   ticks, no dimming. The name uses the entry-title weight, the line under
-   it uses the body. */
-@media (max-width: 1200px) {
-  :root {
-    --base-fs: 17px;
-    --room-below-for-media: 320px;
-  }
-
-  .cv {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 500px;
-    margin-inline: auto;
-    padding-inline: 20px;
-  }
-
-  /* Name and tagline on the right, the portrait on the left.
-     The experience block and the entries follow below. */
-  .cv-id {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    column-gap: 12px;
-    position: static;
-    height: auto;
-    padding-top: 3.25rem;
-  }
-
-  /* The two lines sit a little tighter than running text, drawn in
-     toward the middle of the portrait. */
-  .cv-id__copy {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-width: 0;
-    --id-lh: 1.3;
-  }
-
-  /* Smaller than the two lines. The row is still a flex pair:
-     the orb on the left, the name and tagline stacked on the right. */
-  .theme-toggle {
-    display: grid;
-    place-items: center;
-    position: relative;
-    flex: 0 0 auto;
-    width: calc(2 * var(--base-fs) * var(--base-lh));
-    height: calc(2 * var(--base-fs) * var(--base-lh));
-  }
-
-  .theme-toggle__lamp,
-  .theme-toggle__lamp::after { display: none; }
-
-  .cv-id__avatar {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 50%;
-  }
-
-  .theme-toggle { border-radius: 50%; }
-
-  /* Emil Kowalski: a shadow stands in for the border. The ring is the
-     hairline, the other two layers are the lift. Dark mode gets only a
-     faint light ring, so the black portrait keeps its edge. */
-  :root[data-theme="dark"] .theme-toggle {
-    box-shadow: 0px 0px 0px 1px rgba(255, 255, 255, 0.1);
-  }
-  :root[data-theme="light"] .theme-toggle {
-    box-shadow:
-      0px 0px 0px 1px rgba(0, 0, 0, 0.06),
-      0px 1px 2px -1px rgba(0, 0, 0, 0.06),
-      0px 2px 4px 0px rgba(0, 0, 0, 0.04);
-  }
-
-  /* This portrait is black with white pixels. Invert it on the light
-     page so the face stays dark and the field matches the paper. */
-  :root[data-theme="light"] .cv-id__avatar { filter: invert(1); }
-
-  .theme-toggle:active .cv-id__avatar { transform: scale(0.96); }
-
-  .theme-toggle::before {
-    left: 50%;
-    right: auto;
-    top: 50%;
-    width: 44px;
-    height: 44px;
-    transform: translate(-50%, -50%);
-  }
-
-  .theme-toggle:focus-visible { border-radius: 50%; }
-
-  /* White in the dark, a whisper of the filament blue in the light.
-     The disc stays solid. The gaussian is the throw underneath it. */
-  .theme-toggle__lamp {
-    --orb: #fff;
-    --orb-noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/></svg>");
-    position: relative;
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    clip-path: none;
-    box-shadow: none;
-    filter: none;
-    background-color: var(--orb);
-    background-image: var(--orb-noise);
-    background-size: 48px 48px;
-    background-blend-mode: multiply;
-    transition-property: background, box-shadow, transform, filter;
-  }
-
-  :root[data-theme="light"] .theme-toggle__lamp {
-    --orb: color-mix(in srgb, var(--lamp-fill) 16%, white);
-  }
-
-  .theme-toggle__lamp::after {
-    width: auto;
-    height: auto;
-    /* Gaussian under the disc only. It starts at the lower rim and dies
-       quickly, so the throw points down without a second circle. */
-    inset: 58% 6% -20% 6%;
-    border-radius: 50%;
-    clip-path: none;
-    box-shadow: none;
-    background: var(--orb);
-    filter: blur(10px);
-    opacity: 0.45;
-    -webkit-mask: linear-gradient(to bottom, #000 0%, transparent 100%);
-            mask: linear-gradient(to bottom, #000 0%, transparent 100%);
-  }
-
-  .theme-toggle:hover .theme-toggle__lamp {
-    box-shadow: none;
-    filter: none;
-  }
-
-  .theme-toggle:hover .theme-toggle__lamp::after {
-    filter: blur(11px);
-    opacity: 0.85;
-  }
-
-  .theme-toggle:active .theme-toggle__lamp { transform: scale(0.96); }
-
-
-  /* Ticks only. Glued to the viewport's left edge. They rest dim and
-     brighten while the page moves. */
-  .dial-ruler {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 6px;
-    height: 100lvh;
-    z-index: 24;
-  }
-
-  .cv-id__name {
-    padding-top: 0;
-    margin: 0;
-    /* Same size and weight as the entry titles. */
-    font-size: inherit;
-    line-height: var(--id-lh);
-    font-weight: 800;
-    color: var(--text-lit);
-    text-shadow: none;
-    text-wrap: balance;
-  }
-
-  .cv-id__tagline {
-    display: block;
-    margin: 0;
-    /* Same size and weight as the paragraph under that heading. */
-    font-size: inherit;
-    line-height: var(--id-lh);
-    font-weight: 300;
-    color: var(--text-lit);
-  }
-
-  .cv-id__full  { display: inline; }
-  .cv-id__short { display: none; }
-  .cv-id__link  { display: none; }
-
-  .cv-body {
-    max-width: none;
-    width: 100%;
-    min-width: 0;
-    margin-top: calc(3 * var(--lamp-gap));
-  }
-  .cv-body::before { block-size: 0; }
-
-  .cv-intro__text,
-  .cv-entry__body {
-    max-width: none;
-    width: 100%;
-  }
-
-  /* The portrait clip is the cupboard. On this width it uses the whole
-     column; the desktop height cap would shrink it to a narrow strip. */
-  .cv-entry__video--portrait {
-    justify-self: stretch;
-    width: 100%;
-    height: auto;
-  }
-
-  .cv-clients {
-    --logo-scale: 0.944;
-    margin-block-start: var(--lamp-gap);
-  }
-
-  .social-home { display: none; }
-
-  :root[data-boot] :is(.cv-clients, .cv-entry) {
-    opacity: 0;
-    transform: translateX(-12px);
-    filter: none;
-    will-change: opacity, transform;
-  }
-}
-
-@media (max-width: 1200px) and (prefers-reduced-motion: reduce) {
-  .theme-toggle__lamp,
-  .theme-toggle__lamp::after { transition: none; }
-  .theme-toggle:active .theme-toggle__lamp { transform: none; }
-}
-
-/* A phone is read at arm's length and tapped with a thumb, so a touch screen
-   gets larger text than a narrow desktop window. */
-@media (max-width: 1200px) and (pointer: coarse) {
-  :root { --base-fs: 20px; }
-  /* At the larger type, two lines under the name already reads as a break. */
-  .cv-body { margin-top: calc(2 * var(--lamp-gap)); }
-}
-
-/* The bar is position:fixed, so this slot must not take a line. On a narrow
-   window the slot is removed and the bar stays at the bottom of the viewport. */
-.social-home { display: contents; }
-
-@media (max-width: 1200px) {
-  .social-home { display: none; }
-}
-
-/* Floating social bar. Same destinations as the identity column, as icons,
-   fixed to the bottom of the narrow viewport. Hidden on the desktop rail. */
+/* Floating social bar. My links as icons, fixed to the bottom of the
+   screen. */
 .social-bar {
-  /* Pikaicons stroke set, drawn on a 24px grid. 20px is the next size down
-     they render, so the icons and the bar both step down together. Spacing
-     stays on the 2px stroke. */
+  /* Spacing stays on a 2px line. */
   --stroke: 2px;
   --icon: 20px;
   /* The plate's corner is the tile's corner plus the gap between them, so
      every hover, press and focus tile sits concentric inside the plate. */
   --plate-inset: calc(var(--stroke) * 2);
   --tile-radius: calc(var(--stroke) * 2);
-  /* Same relationship as the type: a little of the lit color toward the
-     lamp, resting ink at the far end. Faint on purpose. */
-  --icon-lit: color-mix(in srgb, var(--ink-lit) 34%, var(--ink));
-  --icon-rest: var(--ink);
   position: fixed;
   z-index: 20;
   left: 0;
+  /* On a window with an odd width, true center falls between two pixels and
+     would blur the icons. Giving up one pixel keeps the bar on whole ones. */
   right: 0;
+  right: mod(100%, 2px);
   width: fit-content;
   margin-inline: auto;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
@@ -1161,8 +628,8 @@ a:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(var(--icon) + var(--stroke) * 8);
-  height: calc(var(--icon) + var(--stroke) * 8);
+  width: 36px;
+  height: 36px;
   border-radius: var(--tile-radius);
   color: var(--ink);
   text-decoration: none;
@@ -1199,33 +666,11 @@ a:focus-visible {
   }
 }
 
-.social-bar__defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-
 .social-bar__icon {
   display: block;
   width: var(--icon);
   height: var(--icon);
   flex: none;
-}
-
-/* One gradient across the 24px canvas, shared by every stroke. A per-path
-   box would shade each shape on its own and break the single falloff. */
-.social-bar__icon path {
-  stroke: url(#social-icon-ink);
-}
-
-:root[data-theme="light"] .social-bar {
-  --icon-lit: #0a0a0a;
-  --icon-rest: #0a0a0a;
-}
-
-:root[data-theme="dark"] .social-bar {
-  --icon-lit: #fff;
-  --icon-rest: #fff;
 }
 
 /* Light plate is the page white. Dark plate is a step above the #0a0a0a
@@ -1261,15 +706,11 @@ a:focus-visible {
   box-shadow: none;
 }
 
-@media (min-width: 1201px) {
-  .social-bar { display: none; }
-}
-
 /* On a touch screen each button is a full 44px finger target, with the icon
    centered in it and softer corners on the plate and its tiles. */
 @media (pointer: coarse) {
   .social-bar {
-    --icon: 22px;
+    --icon: 24px;
     --tile-radius: 8px;
     /* Half the empty space in a button, so the plate's edge sits as far
        from the first and last icon as the icons sit from each other. */
@@ -1307,8 +748,7 @@ a:focus-visible {
    Safari sees a blur strip on its bottom edge and fills the space under its
    toolbar with the page color. On iOS 26 that space is exactly the bottom
    safe area, and Safari cuts it off, so the fade lives above it and ends
-   solid where Safari's fill begins. On wider screens the name column rides
-   above it. It comes in with the bar. */
+   solid where Safari's fill begins. */
 .bottom-blur {
   --hidden: env(safe-area-inset-bottom, 0px);
   --fade: 150px;
@@ -1334,7 +774,6 @@ a:focus-visible {
     color-mix(in srgb, var(--surface) 0.8%, transparent) calc(var(--hidden) + var(--fade) * 0.5417),
     color-mix(in srgb, var(--surface) 0.2%, transparent) calc(var(--hidden) + var(--fade) * 0.5958),
     color-mix(in srgb, var(--surface) 0%, transparent) calc(var(--hidden) + var(--fade) * 0.65));
-  transition: opacity 800ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .bottom-blur > * {
@@ -1377,14 +816,82 @@ a:focus-visible {
   mask-image: linear-gradient(to top, #000 calc(var(--hidden) + var(--fade) * 0), transparent calc(var(--hidden) + var(--fade) * 0.12));
 }
 
-:root[data-boot="parked"] .bottom-blur,
-:root[data-boot="waking"] .bottom-blur,
-:root[data-boot="speaking"] .bottom-blur {
-  opacity: 0;
+/* Opening. The portrait, the name and then the line speak themselves in: each
+   word arrives whole, one after the other at speaking pace, with no fade and
+   no slide. The tick marks unroll from the top meanwhile. Once the line has
+   been read out, the entries and the bar come in gently.
+
+   It is all CSS, so it starts with the first paint. The page color and the
+   blurred strip at the bottom are there from the start, and the bar rises out
+   of the strip. script.js ends the opening as soon as the reader does
+   anything. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --settle: cubic-bezier(0.16, 1, 0.3, 1);
+    --word-step: 60ms;
+    --line-starts: 510ms;
+    /* The line has nine words, and a short pause follows the last one. */
+    --line-read: calc(var(--line-starts) + 8 * var(--word-step) + 150ms);
+  }
+
+  @keyframes word-in { from { opacity: 0; } }
+  @keyframes unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+  @keyframes light-up {
+    0% { opacity: 0; }
+    20%, 70% { opacity: var(--ruler-moving); }
+  }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes rise { from { transform: translateY(16px); } }
+  @keyframes rise-from-below {
+    from { transform: translateY(calc(100% + 120px + env(safe-area-inset-bottom, 0px))); }
+  }
+  @keyframes uncover { to { opacity: 0; visibility: hidden; } }
+  @keyframes uncover-now { to { opacity: 0; visibility: hidden; } }
+
+  .portrait { animation: word-in 0s 150ms backwards; }
+  .cv-id__name { animation: word-in 0s 210ms backwards; }
+  .cv-id__word {
+    animation: word-in 0s calc(var(--line-starts) + var(--word-step) * var(--nth)) backwards;
+  }
+
+  .ruler {
+    animation:
+      unroll 900ms var(--settle) var(--line-starts) backwards,
+      light-up 1400ms var(--settle) var(--line-starts) backwards;
+  }
+
+  .cv-entry { --turn: calc(var(--line-read) + 100ms); }
+  .cv-entry:nth-child(1) { --turn: var(--line-read); }
+  .cv-entry:nth-child(2) { --turn: calc(var(--line-read) + 50ms); }
+
+  .cv-entry__head,
+  .cv-entry__body,
+  .cv-clients,
+  .signup { animation: rise-in 550ms var(--settle) var(--turn) backwards; }
+
+  /* Fading a video makes iOS Safari stop it, so the picture box moves but
+     stays opaque. A sheet of the page color lies over it and fades away once
+     the picture has loaded (is-ready is set in script.js), or after a few
+     seconds in any case. */
+  .cv-entry__stage { animation: rise 550ms var(--settle) var(--turn) backwards; }
+  .cv-entry__stage::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: -1px;
+    background: var(--surface);
+    pointer-events: none;
+    animation: uncover 550ms ease-out 4s forwards;
+  }
+  .cv-entry__stage.is-ready::after {
+    animation: uncover-now 550ms var(--settle) var(--wait, 0ms) forwards;
+  }
+
+  .social-bar { animation: rise-from-below 800ms var(--settle) var(--line-read) backwards; }
 }
 
-@media not ((max-width: 1200px) and (pointer: coarse)) {
-  .cv-id { z-index: 21; }
+@media print {
+  .cv-entry__stage::after { display: none; }
 }
 
 /* One shared label for the whole bar. The window slides and resizes onto
@@ -1476,24 +983,18 @@ a:focus-visible {
   :root[data-theme="dark"] {
     --ink: #000;
     --ink-strong: #000;
-    --ink-soft: #444;
-    --ink-lit: #000;
-    --ink-fade: #444;
-    --ink-lit-fade: #000;
     --text-lit: #000;
     --blue: #000;
-    --blue-soft: rgba(0, 0, 0, 0.3);
     --surface: #fff;
-    --surface-end: #fff;
   }
   body { background: #fff; }
   .social-bar,
   .bottom-blur,
   .link-glow,
   .link-preview,
-  #updates,
-  .theme-toggle { display: none; }
-  .cv-intro,
+  .pixel-field,
+  #updates { display: none; }
+  .cv-id,
   .cv-entry { color: #000; }
   .cv { padding: 48px; }
   @page { margin: 0.5in; size: letter; }
@@ -1511,10 +1012,10 @@ a:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(var(--lamp-gap) / 3);
+  gap: calc(var(--line) / 3);
   width: fit-content;
   max-width: 54ch;
-  margin-block-start: calc(var(--lamp-gap) / 3);
+  margin-block-start: calc(var(--line) / 3);
 }
 
 .signup__label {
