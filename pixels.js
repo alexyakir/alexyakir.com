@@ -53,18 +53,22 @@ const AIM_FURTHER = 1.22;
 const DRIFT_SPEED = [1, 6];
 const AIR_REACH_PX = 5;
 
-// Going back. SHAKE_PX and this together stay below the portrait's distance
-// from the top of the page, so at the top every particle is home.
-const CLEAR_OF_EDGE_PX = [6, 32];
-const REACTION_S = [0, 0.45];
-const PULL_STRENGTH = [4, 9.5];
-const CURVE = 1.6;
+// Going back. It is quick, so the face follows the hand: each row comes
+// together as soon as the edge is off it. The clearance stays below the
+// portrait's distance from the top of the page, so at the top every particle
+// is home.
+const CLEAR_OF_EDGE_PX = [1, 10];
+const REACTION_S = [0, 0.04];
+const PULL_STRENGTH = [20, 38];
+const CURVE = 6;
+// Close enough and slow enough to take its place.
+const LANDING = { px: 2, speed: 160 };
 
 // Lightness off the face, from 0 (the page color) to 1 (fully lit).
 const LIGHT = [0.1, 0.95];
 const FEW_ARE_BRIGHT = 2.6;
 const DIMMING_SPEED = 1.6;
-const LIGHTING_SPEED = 2.6;
+const LIGHTING_SPEED = 14;
 const SHADES = 255;
 
 const CALM_FRAME_MS = 30;
@@ -142,7 +146,7 @@ async function startPixels() {
 
   const homeX = (p) => faceLeft + p.home.x * cell;
   const homeY = (p) => faceDocTop - lastScrollY + p.home.y * cell;
-  const isClear = (p) => homeY(p) > SHAKE_PX + p.clearance;
+  const isClear = (p) => homeY(p) > p.clearance;
 
   // ── Changing state ──────────────────────────────────────────────────────
 
@@ -239,23 +243,26 @@ async function startPixels() {
     p.y += (p.floatY + airY - p.y) * settle;
   }
 
-  // The pull builds up, and each particle answers it with its own strength.
-  // Some swing a little past their place before they settle into it.
+  // Each particle answers the pull with its own strength, and settles in its
+  // place without swinging past it. This is the exact motion of a spring, so it
+  // takes the same time on a slow screen as on a fast one.
   function movePulled(p, dt) {
     p.age += dt;
     const dx = homeX(p) - p.x;
     const dy = homeY(p) - p.y;
-    if ((Math.hypot(dx, dy) < 1 && Math.hypot(p.vx, p.vy) < 60) || p.age > 4) {
+    if ((Math.hypot(dx, dy) < LANDING.px && Math.hypot(p.vx, p.vy) < LANDING.speed) || p.age > 2) {
       land(p);
       return;
     }
     p.lit += (1 - p.lit) * (1 - Math.exp(-dt * LIGHTING_SPEED));
-    const strength = p.strength * Math.min(1, 0.2 + p.age * 1.1);
-    const slowing = Math.exp(-2 * p.grip * strength * dt);
-    p.vx = (p.vx + dx * strength * strength * dt) * slowing;
-    p.vy = (p.vy + dy * strength * strength * dt) * slowing;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
+    const strength = p.strength * Math.min(1, 0.6 + p.age * 5);
+    const left = Math.exp(-strength * dt);
+    const pushX = (p.vx - strength * dx) * dt;
+    const pushY = (p.vy - strength * dy) * dt;
+    p.x = homeX(p) + (pushX - dx) * left;
+    p.y = homeY(p) + (pushY - dy) * left;
+    p.vx = (p.vx - strength * pushX) * left;
+    p.vy = (p.vy - strength * pushY) * left;
   }
 
   // ── Drawing ─────────────────────────────────────────────────────────────
@@ -358,7 +365,6 @@ async function startPixels() {
         depth: between(...(isFar ? FAR_DEPTH : NEAR_DEPTH)),
         clearance: between(...CLEAR_OF_EDGE_PX),
         strength: between(...PULL_STRENGTH),
-        grip: between(0.75, 1),
       };
     });
   }
