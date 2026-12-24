@@ -8,4 +8,4 @@ AI agents read [llms.txt](llms.txt) (short) and [index.md](index.md) (the whole 
 
 The portrait is two tiny images, [portrait-dark.png](images/portrait-dark.png) and [portrait-light.png](images/portrait-light.png), where one image pixel is one square of the drawing. In the light one the skin is drawn too, as ink at a very low opacity. [pixels.js](pixels.js) reads the squares from them, scatters them like particles in space when the top edge of the screen hits the face, and puts the face back together on the way up. Once scattered, each particle has its own lightness.
 
-The icons in the bottom bar are [Phosphor Icons](https://phosphoricons.com) in the regular weight, under the MIT License.
+The icons in the bottom bar are from the free set of [Hugeicons](https://hugeicons.com), under the MIT License.
