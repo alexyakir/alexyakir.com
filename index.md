@@ -11,7 +11,7 @@ Recent experience includes NanoCo, Agoda, Shopify, HoneyBook, Shenkar, Figma, Na
 An award-winning design system: free React components and a matching Figma library that share the same variable names.
 
 - Website: https://functional-ui-kit.com/
-- Every component in Markdown: https://alexyakir.github.io/functional-ui-kit/components.md
+- Every component, live: https://alexyakir.github.io/functional-ui-kit/
 
 ### Shadow Stack
 
