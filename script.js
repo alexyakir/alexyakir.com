@@ -46,25 +46,50 @@ syncEntryVideos();
 window.addEventListener("touchstart", syncEntryVideos, { capture: true, passive: true });
 window.addEventListener("pointerdown", syncEntryVideos, { capture: true, passive: true });
 
-// Recent experience. One line above the logos says what I did for the team
-// whose logo is hovered, focused or tapped. A mouse leaving the grid brings
-// the opening line back; a tap stays until the next one.
+// Recent experience. Hovering, focusing or tapping a logo shows what I did
+// for that team in one small label above it. The label is shared, so moving
+// across the grid slides it from logo to logo.
 (() => {
   const grid = document.querySelector(".cv-clients");
-  const line = document.querySelector(".cv-clients-note");
-  if (!grid || !line) return;
-  const opening = line.textContent;
+  const tip = document.querySelector(".cv-clients-tip");
+  if (!grid || !tip) return;
+  const GAP = 8;
   let shown = null;
+
+  // A wrapped label keeps the full width it was allowed, which leaves an
+  // empty strip on its right. This trims it to its longest line.
+  function fitToWords() {
+    tip.style.width = "";
+    const words = document.createRange();
+    words.selectNodeContents(tip);
+    const { paddingLeft, paddingRight } = getComputedStyle(tip);
+    const width = words.getBoundingClientRect().width + parseFloat(paddingLeft) + parseFloat(paddingRight);
+    tip.style.width = `${Math.ceil(width)}px`;
+  }
+
+  function place(button) {
+    const area = grid.getBoundingClientRect();
+    const mark = button.querySelector(".cv-clients__logo").getBoundingClientRect();
+    const middle = mark.left + mark.width / 2 - area.left;
+    const x = Math.max(0, Math.min(area.width - tip.offsetWidth, middle - tip.offsetWidth / 2));
+    const y = grid.offsetTop + mark.top - area.top - GAP - tip.offsetHeight;
+    tip.style.setProperty("--x", `${Math.round(x)}px`);
+    tip.style.setProperty("--y", `${Math.round(y)}px`);
+  }
 
   function show(button) {
     if (button === shown) return;
+    const travels = !!shown && !!button && !reduced;
     shown?.classList.remove("is-shown");
     shown = button;
-    shown?.classList.add("is-shown");
     grid.classList.toggle("has-shown", !!shown);
-    line.textContent = shown
-      ? document.getElementById(shown.getAttribute("aria-describedby")).textContent
-      : opening;
+    tip.classList.toggle("is-open", !!shown);
+    if (!shown) return;
+    shown.classList.add("is-shown");
+    tip.textContent = document.getElementById(shown.getAttribute("aria-describedby")).textContent;
+    tip.classList.toggle("is-instant", !travels);
+    fitToWords();
+    place(shown);
   }
 
   for (const button of grid.querySelectorAll("button")) {
@@ -83,6 +108,7 @@ window.addEventListener("pointerdown", syncEntryVideos, { capture: true, passive
   document.addEventListener("pointerdown", (event) => {
     if (event.pointerType !== "mouse" && !grid.contains(event.target)) show(null);
   });
+  window.addEventListener("resize", () => show(null));
 })();
 
 // Spatial tooltip. One window for every icon: it travels and resizes, and

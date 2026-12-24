@@ -14,11 +14,15 @@ const portrait = document.querySelector(".portrait");
 const words = document.querySelectorAll(".cv-id__name, .cv-id__line, .cv-entry__head, .cv-entry__body, .cv-clients, .signup");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-const CRUMBS = 16;
+const CRUMBS = 12;
 const DRIFTERS_MIN = 7;
 const DRIFTERS_MAX = 18;
 const PAGE_AREA_PER_DRIFTER = 65000;
-const CRUMB_REACH = [5, 34];
+const CRUMB_REACH = [4, 20];
+// In px. A square is this big while loose, and shrinks to the size of the
+// drawing's own squares as it lands.
+const CRUMB_SIZES = [1, 1, 2];
+const DRIFTER_SIZES = [2, 2, 3];
 
 const LEAVE_SPEED_MAX = 95;
 const PULL_SPEED_MAX = 1100;
@@ -86,7 +90,7 @@ async function startPixels() {
 
   let art = null;
   let ink = "";
-  let cell = 2;
+  let cell = 1;
   let faceLeft = 0;
   let faceDocTop = 0;
   let fieldW = 0;
@@ -120,8 +124,8 @@ async function startPixels() {
     const length = Math.hypot(outX, outY) || 1;
     const reach = between(...CRUMB_REACH);
     return {
-      x: home.x * cell + (outX / length) * reach + between(-6, 6),
-      y: home.y * cell + (outY / length) * reach + between(-6, 6),
+      x: home.x * cell + (outX / length) * reach + between(-4, 4),
+      y: home.y * cell + (outY / length) * reach + between(-4, 4),
     };
   }
 
@@ -131,7 +135,7 @@ async function startPixels() {
     p.y = homeY(p);
     p.vx = 0;
     p.vy = 0;
-    p.size = 1;
+    p.size = cell;
     p.alpha = 1;
     p.settled = false;
     p.spot = p.crumb ? crumbSpot(p.home) : { x: between(0, fieldW), y: between(0, fieldH) };
@@ -158,8 +162,8 @@ async function startPixels() {
     let aimX;
     let aimY;
     if (p.crumb) {
-      aimX = faceLeft + p.spot.x + Math.cos(now * 0.0004 * p.pace + p.phase) * 4;
-      aimY = faceDocTop - lastScrollY + p.spot.y + Math.sin(now * 0.0005 * p.pace + p.phase) * 4;
+      aimX = faceLeft + p.spot.x + Math.cos(now * 0.0004 * p.pace + p.phase) * 3;
+      aimY = faceDocTop - lastScrollY + p.spot.y + Math.sin(now * 0.0005 * p.pace + p.phase) * 3;
     } else {
       p.heading += between(-0.6, 0.6) * dt;
       p.spot.x += Math.cos(p.heading) * p.drift * dt;
@@ -222,7 +226,7 @@ async function startPixels() {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     const near = 1 - Math.exp(-dt * 4);
-    p.size += (1 - p.size) * near;
+    p.size += (cell - p.size) * near;
     p.alpha += (1 - p.alpha) * near;
   }
 
@@ -272,7 +276,7 @@ async function startPixels() {
     fieldContext.fillStyle = ink;
     for (const p of pixels) {
       if (p.state === "home") continue;
-      const size = Math.round(cell * p.size * scale);
+      const size = Math.max(1, Math.round(p.size * scale));
       const x = Math.round(p.x * scale);
       const y = Math.round(p.y * scale);
       const visible = p.state === "loose" ? clearOfWords(p) : 1;
@@ -356,7 +360,7 @@ async function startPixels() {
       home: null,
       state: "home",
       wait: between(...FIRST_LEAVE_S),
-      looseSize: crumb ? 1 : pick([1, 1, 1.5, 2]),
+      looseSize: pick(crumb ? CRUMB_SIZES : DRIFTER_SIZES),
       looseAlpha: crumb ? between(0.55, 1) : between(0.25, 0.7),
       depth: between(0.15, 0.6),
       drift: between(2.5, 7),
