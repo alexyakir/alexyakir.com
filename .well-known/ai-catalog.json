@@ -1,0 +1,40 @@
+{
+  "specVersion": "1.0",
+  "host": { "displayName": "Alex Yakir", "documentationUrl": "https://alexyakir.com/llms.txt" },
+  "entries": [
+    {
+      "identifier": "urn:air:shadowstack.alexyakir.com:mcp:shadows",
+      "displayName": "Shadow Stack",
+      "type": "application/mcp-server-card+json",
+      "url": "https://shadowstack.alexyakir.com/mcp/server-card",
+      "description": "Get matching CSS box shadows, ready-made or cast from a light position you choose.",
+      "representativeQueries": [
+        "give my cards smooth CSS shadows that match each other",
+        "make elevation tokens for a design system",
+        "create warm box shadows with the light coming from the top left"
+      ]
+    },
+    {
+      "identifier": "urn:air:alexyakir.com:skill:shadow-stack-css",
+      "displayName": "Matching CSS shadows with Shadow Stack",
+      "type": "application/agent-skills+md",
+      "url": "https://alexyakir.com/.well-known/agent-skills/shadow-stack-css/SKILL.md",
+      "description": "How to add a set of matching CSS shadows to a project, and which surface gets which shadow.",
+      "representativeQueries": [
+        "add depth to this interface",
+        "the shadows in my app look inconsistent, fix them"
+      ]
+    },
+    {
+      "identifier": "urn:air:alexyakir.com:skill:functional-ui-kit",
+      "displayName": "Building with Functional UI Kit",
+      "type": "application/agent-skills+md",
+      "url": "https://alexyakir.com/.well-known/agent-skills/functional-ui-kit/SKILL.md",
+      "description": "How to install and theme 16 free React components that have a matching Figma library.",
+      "representativeQueries": [
+        "free React components with a matching Figma library",
+        "keep my Figma variables and CSS variables the same"
+      ]
+    }
+  ]
+}

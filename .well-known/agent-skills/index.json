@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "shadow-stack-css",
+      "type": "skill-md",
+      "description": "Give an interface smooth CSS box shadows that match each other, using Shadow Stack. Use when someone wants shadows, elevation tokens or a sense of depth, or when the shadows in a design look inconsistent.",
+      "url": "/.well-known/agent-skills/shadow-stack-css/SKILL.md",
+      "digest": "sha256:736f084c835a7a2587c63f16312ed3df1d1ef3cd725f233cefd6558eb37516a1"
+    },
+    {
+      "name": "functional-ui-kit",
+      "type": "skill-md",
+      "description": "Build React interfaces with Functional UI Kit, 16 free components with a matching Figma library. Use when a React 18 project needs core components, or when design and code should share the same variable names.",
+      "url": "/.well-known/agent-skills/functional-ui-kit/SKILL.md",
+      "digest": "sha256:3bc0cad90472c0a7c24220766b358b663c91a73198c0eaaa12e1758d142abc58"
+    }
+  ]
+}
