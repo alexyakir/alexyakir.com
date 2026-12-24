@@ -1,11 +1,13 @@
-// The portrait is built from its own pixels, and a few of them are loose.
-// Loose pixels leave a hole in the face, drift around the page, and every
-// now and then the face pulls some of them back into place. Resting a mouse
-// on the face, or focusing it, pulls all of them in.
+// The portrait is built from its own pixels, and it comes apart as the page
+// scrolls. At the top nearly every pixel is in place. Scrolling down breaks
+// the face up until it leaves the screen in pieces, and a few of the pieces
+// travel along with the reader, more of them the further down the page.
+// Scrolling back up brings them home. Every now and then, and whenever a mouse
+// rests on the face, the face pulls its loose pixels in.
 //
 // Two canvases. The portrait canvas sits in the page and is only redrawn
 // when a pixel leaves or lands, so the face scrolls like any picture. The
-// field canvas is fixed behind the page and draws the few loose squares.
+// field canvas is fixed behind the page and draws the loose pixels.
 // Until this script runs, and for readers who ask for less motion, the
 // portrait is a plain image with every pixel in place.
 
@@ -14,34 +16,52 @@ const portrait = document.querySelector(".portrait");
 const words = document.querySelectorAll(".cv-id__name, .cv-id__line, .cv-entry__head, .cv-entry__body, .cv-clients, .signup");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-const CRUMBS = 12;
-const DRIFTERS_MIN = 7;
-const DRIFTERS_MAX = 18;
-const PAGE_AREA_PER_DRIFTER = 65000;
-const CRUMB_REACH = [4, 20];
-// In px. A square is this big while loose, and shrinks to the size of the
-// drawing's own squares as it lands.
-const CRUMB_SIZES = [1, 1, 2];
-const DRIFTER_SIZES = [2, 2, 3];
+// How broken up things are is one number, set by the scroll position: 0 at
+// the top, 1 as the face leaves the screen, 2 at the end of the page. A pixel
+// is loose while that number is above its own breaking point.
+const ALWAYS_LOOSE = -1;
+const FACE_GONE = 1;
+const PAGE_END = 2;
+const BREAKING_SLACK = 0.03;
 
-const LEAVE_SPEED_MAX = 95;
-const PULL_SPEED_MAX = 1100;
-const PULL_EVERY_MS = [9000, 16000];
-const PULL_SHARE = 0.6;
+// Crumbs stay near the face. Roamers wander the whole page.
+const RESTLESS_CRUMBS = 10;
+const ROAMERS_AT_TOP = { min: 6, max: 16, pageAreaEach: 75000 };
+const ROAMERS_AT_END = 3;
+const ROAMERS_LEAVING_WITH_FACE = 0.5;
+
+const CLOUD_AT_TOP = [3, 16];
+const CLOUD_WHEN_GONE = [10, 95];
+const CRUMB_ALPHA = [0.5, 1];
+const ROAMER_ALPHA = [0.25, 0.75];
+const ROAMER_SIZES = [1, 2, 2];
+
+const AIR_SPEED = 7;
+const WANDER_SPEED = 9;
+const SPEED_MAX = 900;
+
+const PULL_EVERY_MS = [8000, 17000];
+const PULL_SHARE = [0.35, 0.8];
 const PULL_STAGGER_S = 0.9;
-const HOLD_S = [2.5, 6];
-const FIRST_LEAVE_S = [0.6, 4.5];
+const REST_AT_HOME_S = [2, 7];
+const FIRST_LEAVE_S = [0.4, 4];
+const REACTION_S = [0, 0.28];
 
 const CALM_FRAME_MS = 30;
+const CALM_SPEED = 40;
 const EDGE_FADE_PX = 70;
 const OFF_PAGE_PX = 12;
 const WORDS_CLEARANCE_PX = 18;
 
 const between = (min, max) => min + Math.random() * (max - min);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const mix = (from, to, amount) => from + (to - from) * amount;
+// Random numbers that gather around zero, so most are small and a few large.
+const bell = () => Math.random() + Math.random() + Math.random() - 1.5;
 
-// Reads which squares of the drawing are filled. The image is the only copy
-// of the drawing.
+// Reads the squares of the drawing and how solid each one is. The image is
+// the only copy of the drawing.
 function readArt(image) {
   const cols = image.naturalWidth;
   const rows = image.naturalHeight;
@@ -54,21 +74,30 @@ function readArt(image) {
   const cells = [];
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      if (data[(y * cols + x) * 4 + 3] > 128) cells.push({ x, y });
+      const tone = data[(y * cols + x) * 4 + 3] / 255;
+      if (tone > 0) cells.push({ x, y, tone });
     }
   }
-  return { cols, rows, cells, loosest: loosestCells(cells, cols, rows) };
+  return { cols, rows, cells: loosestFirst(cells, cols, rows) };
 }
 
-// Pixels come off the back of the head and the end of the neck, never the
-// eyes or the mouth.
-function loosestCells(cells, cols, rows) {
-  const BACK_DEPTH = 5;
-  const NECK_FROM = 0.86;
-  const lastInRow = new Map();
-  for (const cell of cells) lastInRow.set(cell.y, Math.max(cell.x, lastInRow.get(cell.y) ?? 0));
-  return cells.filter(({ x, y }) =>
-    y > rows * NECK_FROM || (x > cols * 0.55 && lastInRow.get(y) - x < BACK_DEPTH));
+// The back of the head and the neck come off first and the glasses last, with
+// enough chance in it that the edge of the break is ragged.
+function loosestFirst(cells, cols, rows) {
+  const hold = ({ x, y }) => Math.hypot((x / cols - 0.32) * 1.1, y / rows - 0.55);
+  return cells
+    .map((cell) => ({ cell, looseness: hold(cell) + bell() * 0.22 }))
+    .sort((a, b) => b.looseness - a.looseness)
+    .map(({ cell }) => cell);
+}
+
+// Slow currents that change from place to place and over time, so pixels near
+// each other drift alike and the page as a whole never repeats.
+function airAt(x, y, seconds) {
+  return {
+    x: Math.sin(y * 0.011 + seconds * 0.23) + 0.7 * Math.sin(y * 0.023 - x * 0.013 + seconds * 0.37 + 1.7),
+    y: Math.cos(x * 0.009 - seconds * 0.19) + 0.7 * Math.sin(x * 0.021 + y * 0.017 - seconds * 0.31 + 4),
+  };
 }
 
 async function startPixels() {
@@ -88,11 +117,12 @@ async function startPixels() {
   const fieldContext = field.getContext("2d");
   if (!faceContext || !fieldContext) return;
 
-  let art = null;
+  let art = arts[root.dataset.theme] ?? arts.dark;
   let ink = "";
   let cell = 1;
   let faceLeft = 0;
   let faceDocTop = 0;
+  let pageScroll = 1;
   let fieldW = 0;
   let fieldH = 0;
   let scale = 1;
@@ -102,44 +132,71 @@ async function startPixels() {
   let nextPullAt = performance.now() + between(...PULL_EVERY_MS);
   let lastScrollY = window.scrollY;
   let last = 0;
+  let calm = true;
   let painted = [];
-
-  const pixels = [];
+  let pixels = [];
 
   // ── Where things are ────────────────────────────────────────────────────
 
   const homeX = (p) => faceLeft + p.home.x * cell;
   const homeY = (p) => faceDocTop - lastScrollY + p.home.y * cell;
 
-  function freeHome() {
-    const taken = new Set(pixels.map((p) => p.home));
-    return pick(art.loosest.filter((candidate) => !taken.has(candidate)));
+  function faceOnScreen() {
+    const top = faceDocTop - lastScrollY;
+    return top + art.rows * cell > 0 && top < fieldH;
   }
 
-  // A crumb stays by the head, out from the side it broke off. Its place is
-  // kept relative to the face so it scrolls along with it.
-  function crumbSpot(home) {
-    const outX = home.x / art.cols - 0.5;
-    const outY = home.y / art.rows - 0.5;
-    const length = Math.hypot(outX, outY) || 1;
-    const reach = between(...CRUMB_REACH);
-    return {
-      x: home.x * cell + (outX / length) * reach + between(-4, 4),
-      y: home.y * cell + (outY / length) * reach + between(-4, 4),
-    };
+  function brokenness() {
+    const faceTravel = faceDocTop + art.rows * cell * 0.5;
+    if (lastScrollY <= faceTravel) return clamp(lastScrollY / faceTravel, 0, 1);
+    return FACE_GONE + clamp((lastScrollY - faceTravel) / Math.max(1, pageScroll - faceTravel), 0, 1);
   }
 
-  function leaveFrom(p) {
+  const cloudReach = (p, broken) =>
+    mix(mix(...CLOUD_AT_TOP, p.reach), mix(...CLOUD_WHEN_GONE, p.reach), Math.min(1, broken));
+
+  // ── Leaving and landing ─────────────────────────────────────────────────
+
+  function leave(p, broken) {
     p.state = "loose";
     p.x = homeX(p);
     p.y = homeY(p);
+    p.size = cell;
+    p.alpha = p.home.tone;
+    p.seen = 1;
+    faceStale = true;
+    if (faceOnScreen()) launch(p, broken);
+    else scatter(p, broken);
+  }
+
+  // Thrown off the face, then slowed by the air.
+  function launch(p, broken) {
+    if (p.temper.roams) {
+      p.vx = (between(0, fieldW) - p.x) * p.drag;
+      p.vy = (between(0, fieldH) - p.y) * p.drag;
+      return;
+    }
+    const outward = Math.atan2(p.home.y / art.rows - 0.5, p.home.x / art.cols - 0.5);
+    const angle = outward + bell() * 2;
+    const speed = cloudReach(p, broken) * p.drag * between(0.3, 1.3);
+    p.vx = Math.cos(angle) * speed;
+    p.vy = Math.sin(angle) * speed;
+  }
+
+  // Nobody saw it leave, so it is simply already out there.
+  function scatter(p, broken) {
     p.vx = 0;
     p.vy = 0;
-    p.size = cell;
-    p.alpha = 1;
-    p.settled = false;
-    p.spot = p.crumb ? crumbSpot(p.home) : { x: between(0, fieldW), y: between(0, fieldH) };
-    faceStale = true;
+    if (p.temper.roams) {
+      p.x = between(0, fieldW);
+      p.y = between(0, fieldH);
+      p.alpha = 0;
+      return;
+    }
+    const angle = between(0, Math.PI * 2);
+    const distance = cloudReach(p, broken);
+    p.x += Math.cos(angle) * distance;
+    p.y += Math.sin(angle) * distance;
   }
 
   function pull(p, delay) {
@@ -147,92 +204,18 @@ async function startPixels() {
     p.state = "pulled";
     p.wait = delay;
     p.age = 0;
-    p.swirl = between(-0.55, 0.55);
   }
 
-  function land(p) {
+  function land(p, rest) {
     p.state = "home";
-    p.wait = between(...HOLD_S);
+    p.wait = rest;
     faceStale = true;
-  }
-
-  // ── Movement ────────────────────────────────────────────────────────────
-
-  function moveLoose(p, dt, now) {
-    let aimX;
-    let aimY;
-    if (p.crumb) {
-      aimX = faceLeft + p.spot.x + Math.cos(now * 0.0004 * p.pace + p.phase) * 3;
-      aimY = faceDocTop - lastScrollY + p.spot.y + Math.sin(now * 0.0005 * p.pace + p.phase) * 3;
-    } else {
-      p.heading += between(-0.6, 0.6) * dt;
-      p.spot.x += Math.cos(p.heading) * p.drift * dt;
-      p.spot.y += Math.sin(p.heading) * p.drift * dt;
-      aimX = p.spot.x;
-      aimY = p.spot.y;
-    }
-    const dx = aimX - p.x;
-    const dy = aimY - p.y;
-    const distance = Math.hypot(dx, dy) || 1;
-    const speed = Math.min(LEAVE_SPEED_MAX, distance * 0.7);
-    const steer = 1 - Math.exp(-dt * 1.6);
-    p.vx += ((dx / distance) * speed - p.vx) * steer;
-    p.vy += ((dy / distance) * speed - p.vy) * steer;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    if (distance < 30) p.settled = true;
-
-    const ease = 1 - Math.exp(-dt * 0.8);
-    p.size += (p.looseSize - p.size) * ease;
-    p.alpha += (p.looseAlpha - p.alpha) * ease;
-
-    // Off one side of the page and back in from the other.
-    if (!p.crumb && p.settled) {
-      const wrapX = p.x < -OFF_PAGE_PX ? 1 : p.x > fieldW + OFF_PAGE_PX ? -1 : 0;
-      const wrapY = p.y < -OFF_PAGE_PX ? 1 : p.y > fieldH + OFF_PAGE_PX ? -1 : 0;
-      const jumpX = wrapX * (fieldW + 2 * OFF_PAGE_PX);
-      const jumpY = wrapY * (fieldH + 2 * OFF_PAGE_PX);
-      p.x += jumpX;
-      p.spot.x += jumpX;
-      p.y += jumpY;
-      p.spot.y += jumpY;
-    }
-  }
-
-  function movePulled(p, dt, now) {
-    if (p.wait > 0) {
-      p.wait -= dt;
-      p.state = "loose";
-      moveLoose(p, dt, now);
-      p.state = "pulled";
-      return;
-    }
-    p.age += dt;
-    const dx = homeX(p) - p.x;
-    const dy = homeY(p) - p.y;
-    const distance = Math.hypot(dx, dy);
-    const speed = Math.min(PULL_SPEED_MAX, 40 + 620 * p.age * p.age);
-    if (distance <= speed * dt + 1) {
-      land(p);
-      return;
-    }
-    // A slight curve in, straightening out as it gets close.
-    const curve = p.swirl * Math.min(1, distance / 260);
-    const ux = dx / distance;
-    const uy = dy / distance;
-    const steer = 1 - Math.exp(-dt * 9);
-    p.vx += ((ux - uy * curve) * speed - p.vx) * steer;
-    p.vy += ((uy + ux * curve) * speed - p.vy) * steer;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    const near = 1 - Math.exp(-dt * 4);
-    p.size += (cell - p.size) * near;
-    p.alpha += (1 - p.alpha) * near;
-  }
-
-  function faceOnScreen() {
-    const top = faceDocTop - lastScrollY;
-    return top + art.rows * cell > 0 && top < fieldH;
+    if (p.temper.breaksAt !== ALWAYS_LOOSE) return;
+    // A different pixel gets restless next time.
+    const other = pick(pixels.slice(0, pixels.length / 3));
+    if (other.state !== "home" || other.temper.breaksAt === ALWAYS_LOOSE) return;
+    [p.temper, other.temper] = [other.temper, p.temper];
+    other.wait = rest;
   }
 
   function attract(share) {
@@ -241,19 +224,98 @@ async function startPixels() {
     }
   }
 
+  // ── Movement ────────────────────────────────────────────────────────────
+
+  function moveLoose(p, dt, seconds, broken) {
+    // Each pixel changes its mind on its own, on top of the shared air.
+    const change = Math.sqrt(dt) * WANDER_SPEED * 1.8;
+    p.wanderX += bell() * change - p.wanderX * 0.5 * dt;
+    p.wanderY += bell() * change - p.wanderY * 0.5 * dt;
+    const air = airAt(p.x, p.y + lastScrollY * 0.3, seconds);
+    const carried = p.temper.roams ? AIR_SPEED : AIR_SPEED * 0.4;
+    const settle = 1 - Math.exp(-dt * p.drag);
+    p.vx += (air.x * carried + p.wanderX - p.vx) * settle;
+    p.vy += (air.y * carried + p.wanderY - p.vy) * settle;
+
+    if (!p.temper.roams) {
+      // Free to roam inside the cloud, and eased back when it strays out.
+      const dx = homeX(p) - p.x;
+      const dy = homeY(p) - p.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      const strayed = distance - cloudReach(p, broken);
+      if (strayed > 0) {
+        p.vx += (dx / distance) * strayed * 3 * dt;
+        p.vy += (dy / distance) * strayed * 3 * dt;
+      }
+    }
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    const ease = 1 - Math.exp(-dt * 0.9);
+    p.size += (p.temper.size - p.size) * ease;
+    p.alpha += (p.temper.alpha - p.alpha) * ease;
+
+    // Off one side of the page and back in from the other.
+    if (p.temper.roams) {
+      if (p.x < -OFF_PAGE_PX) p.x += fieldW + 2 * OFF_PAGE_PX;
+      else if (p.x > fieldW + OFF_PAGE_PX) p.x -= fieldW + 2 * OFF_PAGE_PX;
+      if (p.y < -OFF_PAGE_PX) p.y += fieldH + 2 * OFF_PAGE_PX;
+      else if (p.y > fieldH + OFF_PAGE_PX) p.y -= fieldH + 2 * OFF_PAGE_PX;
+    }
+  }
+
+  // The pull builds up, and each pixel answers it with its own strength. Some
+  // swing a little past their place before they settle into it.
+  function movePulled(p, dt, seconds, broken) {
+    if (p.wait > 0) {
+      p.wait -= dt;
+      moveLoose(p, dt, seconds, broken);
+      return;
+    }
+    p.age += dt;
+    const dx = homeX(p) - p.x;
+    const dy = homeY(p) - p.y;
+    const distance = Math.hypot(dx, dy);
+    if ((distance < 1 && Math.hypot(p.vx, p.vy) < 60) || p.age > 4) {
+      land(p, between(...REST_AT_HOME_S));
+      return;
+    }
+    const strength = p.strength * Math.min(1, 0.15 + p.age * 1.1);
+    const slowing = Math.exp(-2 * p.grip * strength * dt);
+    p.vx = (p.vx + dx * strength * strength * dt) * slowing;
+    p.vy = (p.vy + dy * strength * strength * dt) * slowing;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    const near = 1 - Math.exp(-dt * 4);
+    p.size += (cell - p.size) * near;
+    p.alpha += (p.home.tone - p.alpha) * near;
+  }
+
+  // Scrolling carries a crumb along with the face, a beat late. A roamer moves
+  // less than the page, as if further away, and coasts on for a moment.
+  function carry(p, scrolled) {
+    if (p.temper.roams && p.state === "loose") {
+      p.y -= scrolled * p.depth;
+      p.vy = clamp(p.vy - scrolled * p.depth * 0.8, -SPEED_MAX / 3, SPEED_MAX / 3);
+    } else {
+      p.y -= scrolled;
+      if (p.state === "loose") p.vy = clamp(p.vy + scrolled * p.lag, -SPEED_MAX / 3, SPEED_MAX / 3);
+    }
+  }
+
   // ── Drawing ─────────────────────────────────────────────────────────────
 
   function drawFace() {
     faceStale = false;
-    const away = new Set(pixels.filter((p) => p.state !== "home").map((p) => p.home));
     faceContext.clearRect(0, 0, face.width, face.height);
     faceContext.fillStyle = ink;
     const step = cell * scale;
-    for (const square of art.cells) {
-      if (away.has(square)) continue;
-      const x = Math.round(square.x * step);
-      const y = Math.round(square.y * step);
-      faceContext.fillRect(x, y, Math.round((square.x + 1) * step) - x, Math.round((square.y + 1) * step) - y);
+    for (const { state, home } of pixels) {
+      if (state !== "home") continue;
+      const x = Math.round(home.x * step);
+      const y = Math.round(home.y * step);
+      faceContext.globalAlpha = home.tone;
+      faceContext.fillRect(x, y, Math.round((home.x + 1) * step) - x, Math.round((home.y + 1) * step) - y);
     }
   }
 
@@ -270,17 +332,18 @@ async function startPixels() {
     return clearance / WORDS_CLEARANCE_PX;
   }
 
-  function drawField() {
+  function drawField(dt = 0) {
     for (const [x, y, size] of painted) fieldContext.clearRect(x - 1, y - 1, size + 2, size + 2);
     painted = [];
     fieldContext.fillStyle = ink;
     for (const p of pixels) {
-      if (p.state === "home") continue;
+      if (p.state === "home" || p.y < -OFF_PAGE_PX || p.y > fieldH) continue;
+      const visible = p.state === "loose" ? clearOfWords(p) : 1;
+      p.seen += (visible - p.seen) * (1 - Math.exp(-dt * 8));
       const size = Math.max(1, Math.round(p.size * scale));
       const x = Math.round(p.x * scale);
       const y = Math.round(p.y * scale);
-      const visible = p.state === "loose" ? clearOfWords(p) : 1;
-      fieldContext.globalAlpha = p.alpha * visible * Math.max(0, Math.min(1, (fieldH - p.y) / EDGE_FADE_PX));
+      fieldContext.globalAlpha = p.alpha * p.seen * clamp((fieldH - p.y) / EDGE_FADE_PX, 0, 1);
       fieldContext.fillRect(x, y, size, size);
       painted.push([x, y, size]);
     }
@@ -290,46 +353,108 @@ async function startPixels() {
     requestAnimationFrame(frame);
     const scrollY = window.scrollY;
     const scrolled = scrollY - lastScrollY;
-    const busy = scrolled !== 0 || pixels.some((p) => p.state === "pulled");
-    if (!busy && now - last < CALM_FRAME_MS) return;
+    if (calm && !scrolled && now - last < CALM_FRAME_MS) return;
     const dt = Math.min(0.05, (now - last) / 1000);
+    const seconds = now / 1000;
     last = now;
     lastScrollY = scrollY;
+    calm = true;
 
+    const broken = brokenness();
+    const onScreen = faceOnScreen();
     if (now > nextPullAt) {
       nextPullAt = now + between(...PULL_EVERY_MS);
-      if (faceOnScreen()) attract(PULL_SHARE);
+      if (onScreen) attract(between(...PULL_SHARE));
     }
     if (attending) attract(1);
 
     for (const p of pixels) {
+      const { breaksAt, roams } = p.temper;
       if (p.state === "home") {
-        if (attending) continue;
+        if (attending || broken <= breaksAt) continue;
+        // Scrolling cuts a rest at home short.
+        if (scrolled && breaksAt !== ALWAYS_LOOSE) p.wait = Math.min(p.wait, between(...REACTION_S));
         p.wait -= dt;
         if (p.wait > 0) continue;
-        p.home = freeHome();
-        leaveFrom(p);
+        leave(p, broken);
+      } else if (scrolled) {
+        carry(p, scrolled);
       }
-      // Drifters move less than the page as it scrolls, as if further away.
-      if (scrolled) {
-        const shift = scrolled * (p.crumb || p.state === "pulled" ? 1 : p.depth);
-        p.y -= shift;
-        if (!p.crumb) p.spot.y -= shift;
+
+      if (p.state === "loose" && broken < breaksAt - BREAKING_SLACK) {
+        if (onScreen) pull(p, between(...REACTION_S));
+        else if (roams) {
+          p.alpha -= dt * 1.5;
+          if (p.alpha <= 0) land(p, 0);
+          continue;
+        }
       }
-      if (p.state === "pulled") movePulled(p, dt, now);
-      else moveLoose(p, dt, now);
+      if (p.state === "pulled") movePulled(p, dt, seconds, broken);
+      else if (roams || onScreen) moveLoose(p, dt, seconds, broken);
+      if (calm && p.state !== "home" && Math.abs(p.vx) + Math.abs(p.vy) > CALM_SPEED) calm = false;
     }
     if (faceStale) drawFace();
-    drawField();
+    drawField(dt);
   }
 
   // ── Setup ───────────────────────────────────────────────────────────────
 
+  function makePixels() {
+    const area = field.clientWidth * field.clientHeight;
+    const atTop = clamp(Math.round(area / ROAMERS_AT_TOP.pageAreaEach), ROAMERS_AT_TOP.min, ROAMERS_AT_TOP.max);
+    const roamerBreaks = Array.from({ length: atTop * ROAMERS_AT_END }, (_, i) => {
+      if (i < atTop) return ALWAYS_LOOSE;
+      return Math.random() < ROAMERS_LEAVING_WITH_FACE ? between(0, FACE_GONE) : between(FACE_GONE, PAGE_END);
+    });
+    // Restless ones first, since the loosest squares are first in the list.
+    // The rest of the roamers come from anywhere in the face.
+    const total = art.cells.length;
+    const tempers = Array.from({ length: total }, (_, i) => ({
+      roams: false,
+      breaksAt: i < RESTLESS_CRUMBS + atTop ? ALWAYS_LOOSE : mix(0.02, 0.92, i / total),
+      size: 1,
+      alpha: between(...CRUMB_ALPHA),
+    }));
+    roamerBreaks.forEach((breaksAt, i) => {
+      const at = i < atTop ? RESTLESS_CRUMBS + i : Math.floor(between(RESTLESS_CRUMBS + atTop, total));
+      tempers[at] = { roams: true, breaksAt, size: pick(ROAMER_SIZES), alpha: between(...ROAMER_ALPHA) };
+    });
+    return art.cells.map((home, i) => ({
+      home,
+      temper: tempers[i],
+      state: "home",
+      wait: tempers[i].breaksAt === ALWAYS_LOOSE ? between(...FIRST_LEAVE_S) : 0,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      wanderX: 0,
+      wanderY: 0,
+      seen: 1,
+      reach: Math.random() ** 2,
+      drag: between(0.7, 2.2),
+      lag: between(0.1, 1.3),
+      depth: between(0.12, 0.6),
+      strength: between(3, 8),
+      grip: between(0.7, 1),
+    }));
+  }
+
+  // The two themes are two drawings, so the pixels are made anew. Roamers stay
+  // where they are on the page and only change color.
   function useTheme() {
+    const roaming = pixels.filter((p) => p.temper.roams && p.state !== "home");
     art = arts[root.dataset.theme] ?? arts.dark;
     ink = getComputedStyle(root).getPropertyValue("--ink").trim();
-    for (const p of pixels) p.home = null;
-    for (const p of pixels) p.home = freeHome();
+    pixels = makePixels();
+    const newRoamers = pixels
+      .filter((p) => p.temper.roams)
+      .sort((a, b) => a.temper.breaksAt - b.temper.breaksAt);
+    roaming
+      .sort((a, b) => a.temper.breaksAt - b.temper.breaksAt)
+      .slice(0, newRoamers.length)
+      .forEach(({ x, y, vx, vy, size, alpha }, i) =>
+        Object.assign(newRoamers[i], { state: "loose", x, y, vx, vy, size, alpha }));
     faceStale = true;
   }
 
@@ -339,6 +464,7 @@ async function startPixels() {
     faceLeft = box.left + window.scrollX;
     faceDocTop = box.top + window.scrollY;
     cell = box.width / art.cols;
+    pageScroll = root.scrollHeight - window.innerHeight;
     wordBoxes = [...words].map((element) => {
       const { left, right, top, bottom } = element.getBoundingClientRect();
       return { left, right, top: top + window.scrollY, bottom: bottom + window.scrollY };
@@ -354,28 +480,8 @@ async function startPixels() {
     drawField();
   }
 
-  function addPixel(crumb) {
-    pixels.push({
-      crumb,
-      home: null,
-      state: "home",
-      wait: between(...FIRST_LEAVE_S),
-      looseSize: pick(crumb ? CRUMB_SIZES : DRIFTER_SIZES),
-      looseAlpha: crumb ? between(0.55, 1) : between(0.25, 0.7),
-      depth: between(0.15, 0.6),
-      drift: between(2.5, 7),
-      heading: between(0, Math.PI * 2),
-      phase: between(0, Math.PI * 2),
-      pace: between(0.6, 1.4),
-    });
-  }
-
   document.body.prepend(field);
   portrait.append(face);
-  const area = field.clientWidth * field.clientHeight;
-  const drifters = Math.max(DRIFTERS_MIN, Math.min(DRIFTERS_MAX, Math.round(area / PAGE_AREA_PER_DRIFTER)));
-  for (let i = 0; i < CRUMBS; i++) addPixel(true);
-  for (let i = 0; i < drifters; i++) addPixel(false);
   useTheme();
   measure();
   portrait.classList.add("is-live");

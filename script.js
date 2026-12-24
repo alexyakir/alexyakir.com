@@ -18,6 +18,18 @@ portrait?.addEventListener("click", () => {
   syncEntryVideos();
 });
 
+// The tick marks are brighter while the page is moving.
+(() => {
+  if (reduced) return;
+  const IDLE_MS = 220;
+  let idleTimer = 0;
+  window.addEventListener("scroll", () => {
+    root.toggleAttribute("data-scrolling", true);
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => root.toggleAttribute("data-scrolling", false), IDLE_MS);
+  }, { passive: true });
+})();
+
 // Just play. iOS rejects the first attempt until a finger is down, so the
 // same call runs once now and again on the first touch. No view checks.
 const entryVideos = [...document.querySelectorAll(".cv-entry__video")];
