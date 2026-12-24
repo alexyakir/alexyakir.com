@@ -581,9 +581,9 @@ a:focus-visible {
 /* Floating social bar. My links as icons, fixed to the bottom of the
    screen. */
 .social-bar {
-  /* Pikaicons stroke set, drawn on a 24px grid. 20px is the next size down
-     they render, so the icons and the bar both step down together. Spacing
-     stays on the 2px stroke. */
+  /* The icons are drawn square by square on a 20px grid with 2px lines, so
+     they only stay sharp at 20px, on every screen. Spacing stays on the 2px
+     line. */
   --stroke: 2px;
   --icon: 20px;
   /* The plate's corner is the tile's corner plus the gap between them, so
@@ -593,7 +593,10 @@ a:focus-visible {
   position: fixed;
   z-index: 20;
   left: 0;
+  /* On a window with an odd width, true center falls between two pixels and
+     would blur the icons. Giving up one pixel keeps the bar on whole ones. */
   right: 0;
+  right: mod(100%, 2px);
   width: fit-content;
   margin-inline: auto;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
@@ -711,7 +714,6 @@ a:focus-visible {
    centered in it and softer corners on the plate and its tiles. */
 @media (pointer: coarse) {
   .social-bar {
-    --icon: 22px;
     --tile-radius: 8px;
     /* Half the empty space in a button, so the plate's edge sits as far
        from the first and last icon as the icons sit from each other. */
