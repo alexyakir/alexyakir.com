@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
 
   <title>Developers | Alex Yakir</title>
-  <meta name="description" content="Everything by Alex Yakir that developers and AI agents can use: an MCP server for CSS shadows, an npm package of React components, and agent skills.">
+  <meta name="description" content="Everything by Alex Yakir that developers and AI agents can use: an MCP server and an API for CSS shadows, an npm package of React components, and agent skills.">
   <link rel="canonical" href="https://alexyakir.com/developers">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'self'; img-src 'self'; base-uri 'self'">
 
@@ -21,7 +21,7 @@
     "@type": "WebPage",
     "url": "https://alexyakir.com/developers",
     "name": "Developers",
-    "description": "Everything by Alex Yakir that developers and AI agents can use: an MCP server for CSS shadows, an npm package of React components, and agent skills.",
+    "description": "Everything by Alex Yakir that developers and AI agents can use: an MCP server and an API for CSS shadows, an npm package of React components, and agent skills.",
     "inLanguage": "en",
     "isPartOf": {
       "@id": "https://alexyakir.com/#website"
@@ -62,9 +62,17 @@
         <ul class="page__list cv-entry__body">
           <li><code>list_shadow_sets</code>: the ready-made sets, and how each one looks</li>
           <li><code>get_shadow_set</code>: the CSS of one set</li>
-          <li><code>create_shadow_set</code>: a new set from a light position, a strength and a color</li>
+          <li><code>compute_shadow_set</code>: a new set from a light position, a strength and a color</li>
         </ul>
         <p class="cv-entry__body">Then ask for something like “give these cards warm shadows, with the light at the top left”.</p>
+      </section>
+
+      <section class="cv-entry" id="shadow-stack-api">
+        <h2 class="cv-entry__head"><span class="cv-entry__title">Shadow Stack: API</span></h2>
+        <p class="cv-entry__body">The same answers, from a plain web address. This one puts the light at the top left:</p>
+        <pre class="page__code"><code>curl "https://shadowstack.alexyakir.com\
+/api/shadows?light_x=-120&amp;light_y=-120"</code></pre>
+        <p class="cv-entry__body">It returns the CSS as JSON. Nothing is saved, so you can try anything. All the addresses and options are in <a href="https://shadowstack.alexyakir.com/openapi.json">openapi.json</a>.</p>
       </section>
 
       <section class="cv-entry" id="functional-ui-kit">

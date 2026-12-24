@@ -13,9 +13,9 @@ With MCP tools: connect to `https://shadowstack.alexyakir.com/mcp` (Streamable H
 
 - `list_shadow_sets` says how each set looks.
 - `get_shadow_set` returns the CSS of one set.
-- `create_shadow_set` computes a new set from a light position, a strength and a color.
+- `compute_shadow_set` computes a new set from a light position, a strength and a color.
 
-Without MCP: open `https://shadowstack.alexyakir.com/llms.txt`, choose a set, and open its page, for example `https://shadowstack.alexyakir.com/stack/neutral-default.md`. The full CSS is in it.
+Without MCP: open `https://shadowstack.alexyakir.com/llms.txt`, choose a set, and open its page, for example `https://shadowstack.alexyakir.com/stack/neutral-default.md`. The full CSS is in it. For a light, strength or color of your own, open `https://shadowstack.alexyakir.com/api/shadows?light_x=-120&light_y=-120&strength=0.2`. All its options are in `https://shadowstack.alexyakir.com/openapi.json`.
 
 If the person didn't describe a look, use `neutral-default`.
 

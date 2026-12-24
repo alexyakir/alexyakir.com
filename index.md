@@ -20,6 +20,7 @@ An app for creating smooth shadows using a system of depth. One light casts ever
 - Website: https://shadowstack.alexyakir.com/
 - Every set in Markdown, with its CSS: https://shadowstack.alexyakir.com/llms.txt
 - MCP server for AI apps, no key needed: https://shadowstack.alexyakir.com/mcp
+- API, no key needed: https://shadowstack.alexyakir.com/openapi.json
 - Instructions for AI coding tools: https://alexyakir.com/.well-known/agent-skills/shadow-stack-css/SKILL.md
 - Figma plugin: https://www.figma.com/community/plugin/1649417674661852572/shadow-stack
 
