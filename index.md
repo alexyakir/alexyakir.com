@@ -10,6 +10,8 @@ An award-winning design system: free React components and a matching Figma libra
 
 - Website: https://functional-ui-kit.com/
 - Every component, live: https://alexyakir.github.io/functional-ui-kit/
+- npm package: https://www.npmjs.com/package/functional-ui-kit
+- Instructions for AI coding tools: https://alexyakir.com/.well-known/agent-skills/functional-ui-kit/SKILL.md
 
 ### Shadow Stack
 
@@ -17,6 +19,8 @@ An app for creating smooth shadows using a system of depth. One light casts ever
 
 - Website: https://shadowstack.alexyakir.com/
 - Every set in Markdown, with its CSS: https://shadowstack.alexyakir.com/llms.txt
+- MCP server for AI apps, no key needed: https://shadowstack.alexyakir.com/mcp
+- Instructions for AI coding tools: https://alexyakir.com/.well-known/agent-skills/shadow-stack-css/SKILL.md
 - Figma plugin: https://www.figma.com/community/plugin/1649417674661852572/shadow-stack
 
 ### Figma 3D Tilt

@@ -6,4 +6,20 @@
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
+  <url>
+    <loc>https://alexyakir.com/about</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://alexyakir.com/developers</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://alexyakir.com/contact</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://alexyakir.com/privacy</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
 </urlset>

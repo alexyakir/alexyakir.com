@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+
+  <title>Privacy | Alex Yakir</title>
+  <meta name="description" content="What alexyakir.com records about a visit, and how to have your email address deleted.">
+  <link rel="canonical" href="https://alexyakir.com/privacy">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'self'; img-src 'self'; base-uri 'self'">
+
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css?v=152">
+  <link rel="stylesheet" href="/pages.css?v=1">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "url": "https://alexyakir.com/privacy",
+    "name": "Privacy",
+    "description": "What alexyakir.com records about a visit, and how to have your email address deleted.",
+    "inLanguage": "en",
+    "isPartOf": {
+      "@id": "https://alexyakir.com/#website"
+    },
+    "about": {
+      "@id": "https://alexyakir.com/#person"
+    }
+  }
+  </script>
+
+  <script>
+    (function () {
+      var stored = null;
+      try { stored = localStorage.getItem("theme"); } catch (e) {}
+      document.documentElement.setAttribute("data-theme", stored || "dark");
+    })();
+  </script>
+</head>
+<body class="workbench page">
+
+  <div class="ruler" aria-hidden="true"></div>
+
+  <!-- Checked against index.html, script.js and the PostHog settings on 2026-12-24.
+       A change there, such as how long replays are kept, has to be made here too. -->
+  <main class="cv">
+
+    <a class="page__home" href="/">Alex Yakir</a>
+
+    <h1 class="page__title">Privacy</h1>
+    <p class="cv-entry__body">What alexyakir.com records, and why. My other projects have their own websites and are not covered here.</p>
+
+    <div class="cv-body">
+
+      <section class="cv-entry" id="visits">
+        <h2 class="cv-entry__head"><span class="cv-entry__title">When you visit</span></h2>
+        <p class="cv-entry__body">The homepage uses <a href="https://posthog.com/">PostHog</a>, a tool that shows me how people use the site, so I can see what works and what confuses them. The small pages, like this one, don’t use it.</p>
+        <p class="cv-entry__body">For each visit it records what you open and click, your type of device and browser, the site you came from, and your IP address, which shows roughly where you are. It also records errors, and how fast the page loads.</p>
+        <p class="cv-entry__body">It can also make a replay, which shows how you moved through the page. What you type is hidden. An AI tool in PostHog, which uses a Google model, writes me a short summary of each replay. Replays are deleted after 30 days.</p>
+        <p class="cv-entry__body">PostHog saves an ID in your browser, so it knows when the same browser comes back. Shadow Stack uses the same ID, so I can see when someone goes from one to the other.</p>
+      </section>
+
+      <section class="cv-entry" id="updates">
+        <h2 class="cv-entry__head"><span class="cv-entry__title">When you ask for updates</span></h2>
+        <p class="cv-entry__body">If you leave your email address, PostHog stores it with the date and the project that brought you here. Your visits from the same browser, earlier ones too, are then connected to it. I ask for it so I can tell you about new tools when they ship.</p>
+      </section>
+
+      <section class="cv-entry" id="where">
+        <h2 class="cv-entry__head"><span class="cv-entry__title">Where it is kept</span></h2>
+        <p class="cv-entry__body">PostHog stores all of this in the United States. The site itself is hosted by GitHub, which also saves the IP address of everyone who visits. There are no ads here.</p>
+      </section>
+
+      <section class="cv-entry" id="delete">
+        <h2 class="cv-entry__head"><span class="cv-entry__title">Delete it</span></h2>
+        <p class="cv-entry__body">If you left your email address, write to <a href="mailto:hi@alexyakir.com">hi@alexyakir.com</a> from that address. I’ll delete it, with the visits and replays connected to it.</p>
+        <p class="cv-entry__body">If you didn’t, I can’t tell which visits are yours, so I can’t find them for you.</p>
+      </section>
+
+    </div>
+
+  </main>
+</body>
+</html>

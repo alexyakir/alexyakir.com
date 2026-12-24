@@ -30,6 +30,18 @@ jobs:
           sed -i -E "s|<lastmod>[^<]+</lastmod>|<lastmod>$TODAY</lastmod>|g" sitemap.xml
           sed -i -E "s/^Last updated: [0-9T:+\-]+$/Last updated: $TODAY/g" llms.txt
 
+      # An AI tool checks that a skill it downloads matches this fingerprint.
+      - name: Stamp each skill's fingerprint into the skills index
+        run: |
+          cd .well-known/agent-skills
+          for skill in */; do
+            name=${skill%/}
+            digest="sha256:$(sha256sum "$name/SKILL.md" | cut -d' ' -f1)"
+            jq --arg name "$name" --arg digest "$digest" \
+              '(.skills[] | select(.name == $name)).digest = $digest' index.json > index.tmp
+            mv index.tmp index.json
+          done
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
