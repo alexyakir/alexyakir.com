@@ -2,7 +2,17 @@
 
 Alex Yakir is a craft-driven designer and systems thinker shaping human-computer interaction. Alex designs products and also builds them, with a focus on design systems, interaction design and frontend code.
 
-Recent experience includes NanoCo, Agoda, Shopify, HoneyBook, Shenkar, Figma, Navina, Wix and NanoClaw.
+## Recent experience
+
+- NanoCo: Story and brand, ahead of a funding round.
+- Agoda: Design and code support for teams, and internal tools.
+- Shopify: Built EasySizes, an app that helps shops cut returns.
+- HoneyBook: Hands-on design and code support.
+- Shenkar: Taught design and frontend basics to B.Des. students.
+- Figma: Creators Fund grant for an open-source design system.
+- Navina: Led design of diagnosis suggestions for doctors.
+- Wix: Wix Answers design system, then full-time frontend.
+- NanoClaw: Design and product demos for an open-source AI agent.
 
 ## Projects
 

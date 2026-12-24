@@ -2,6 +2,8 @@
 
 # alexyakir.com
 
-Source for [alexyakir.com](https://alexyakir.com). One HTML page, one dependency ([Motion](https://motion.dev)), no build step.
+Source for [alexyakir.com](https://alexyakir.com). One HTML page, no dependencies, no build step.
 
 AI agents read [llms.txt](llms.txt) (short) and [index.md](index.md) (the whole page in Markdown). When the text in `index.html` changes, change it there too.
+
+The portrait is two tiny images, [portrait-dark.png](images/portrait-dark.png) and [portrait-light.png](images/portrait-light.png), where one image pixel is one square of the drawing. [pixels.js](pixels.js) reads the squares from them and lets a few float around the page.
