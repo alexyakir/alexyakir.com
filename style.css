@@ -289,6 +289,34 @@ html {
 
 .cv-entry__body + .cv-entry__body { margin-block-start: var(--line); }
 
+/* The small pages, in small quiet links at the end of the page. */
+.cv-foot {
+  display: flex;
+  gap: 1.25em;
+  margin-top: calc(3 * var(--line));
+  font-size: 14px;
+}
+
+.cv-foot a {
+  position: relative;
+  color: color-mix(in srgb, var(--text-lit) 75%, transparent);
+  text-decoration: none;
+  transition: color 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* The words are small, so the area that takes a tap is larger. */
+.cv-foot a::before {
+  content: "";
+  position: absolute;
+  inset: -12px -0.6em;
+}
+
+.cv-foot a[aria-current] { color: var(--text-lit); }
+
+@media (hover: hover) {
+  .cv-foot a:hover { color: var(--text-lit); }
+}
+
 /* Recent experience: nine marks, three to a row, on fixed rows of two lines
    each. The outer columns hang from the column's two edges, so the grid is
    as wide as the pictures under it. The middle marks are centred.
@@ -995,6 +1023,7 @@ a:focus-visible {
   }
   body { background: #fff; }
   .social-bar,
+  .cv-foot,
   .bottom-blur,
   .link-glow,
   .link-preview,

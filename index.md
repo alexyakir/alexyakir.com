@@ -66,7 +66,7 @@ Alex taught design and frontend basics to B.Des. students at [Shenkar](https://w
 - Wix: Wix Answers design system, then full-time frontend.
 - NanoClaw: Design and product demos for an open-source AI agent.
 
-## More
+## Pages
 
 - Developers, code that you or your AI agent can use: https://alexyakir.com/developers
 - Privacy, what this site records: https://alexyakir.com/privacy
