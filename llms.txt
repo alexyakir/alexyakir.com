@@ -27,7 +27,7 @@ This is the short version. The whole site in Markdown is at [index.md](https://a
 - [Developers](https://alexyakir.com/developers): how to use the MCP server, the API, the npm package and the skills
 - [About](https://alexyakir.com/about)
 - [Contact](https://alexyakir.com/contact)
-- [Privacy](https://alexyakir.com/privacy): what the site records
+- [Privacy](https://alexyakir.com/privacy): privacy information for this site
 
 ## Projects
 
