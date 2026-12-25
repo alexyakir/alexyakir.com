@@ -331,95 +331,26 @@ html {
   display: grid;
   grid-template-columns: repeat(3, max-content);
   grid-auto-rows: calc(var(--line) * 2.25);
-  justify-content: space-between;
-  /* Room for the label of a first-row logo under the entry's title. */
-  margin-block-start: var(--line);
+  align-items: center;
+  /* The rows hold most of the air above the first logos. */
+  margin-block-start: calc(var(--line) / 4);
 }
 
 @media (pointer: coarse) {
-  .cv-clients {
-    --logo-scale: 1.06;
-    margin-block-start: calc(var(--line) * 1.25);
-  }
-}
-
-.cv-clients__team {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  cursor: default;
-  -webkit-tap-highlight-color: transparent;
-  transition: opacity 180ms cubic-bezier(0.32, 0.72, 0, 1);
+  .cv-clients { --logo-scale: 1.06; }
 }
 
 @media (max-width: 540px) {
-  .cv-clients__item:nth-child(3n + 2) .cv-clients__team { justify-content: center; }
-  .cv-clients__item:nth-child(3n) .cv-clients__team { justify-content: flex-end; }
+  .cv-clients { justify-content: space-between; }
+  .cv-clients__item:nth-child(3n + 2) { justify-self: center; }
+  .cv-clients__item:nth-child(3n) { justify-self: end; }
 }
 
 /* On a wider column, columns hung from both edges drift apart and stop reading
    as one group. There they sit a fixed step apart and start on the left, like
    the text. */
 @media (min-width: 541px) {
-  .cv-clients {
-    justify-content: start;
-    column-gap: 56px;
-    margin-block-start: calc(var(--line) * 1.5);
-  }
-}
-
-/* The chosen team stays lit and the rest step back. */
-.cv-clients.has-shown .cv-clients__team:not(.is-shown) { opacity: 0.35; }
-
-.cv-clients__team:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-/* What I did for the team under the pointer. Same small plate as the labels
-   on the social bar. */
-.cv-clients-tip {
-  --x: 0px;
-  --y: 0px;
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  left: 0;
-  width: max-content;
-  max-width: min(100%, 360px);
-  padding: 5px 9px;
-  border-radius: 6px;
-  background: #0a0a0a;
-  color: #fafafa;
-  font-size: 13px;
-  line-height: 1.35;
-  text-wrap: balance;
-  pointer-events: none;
-  opacity: 0;
-  translate: var(--x) var(--y);
-  transition:
-    opacity 140ms cubic-bezier(0.32, 0.72, 0, 1),
-    translate 180ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-:root[data-theme="dark"] .cv-clients-tip { background: #262626; }
-
-.cv-clients-tip.is-open { opacity: 1; }
-
-.cv-clients-tip.is-instant { transition-property: opacity; }
-
-@media (pointer: coarse) {
-  .cv-clients-tip {
-    max-width: min(100%, 250px);
-    font-size: 14px;
-  }
+  .cv-clients { column-gap: 56px; }
 }
 
 .cv-clients__logo {
