@@ -285,7 +285,7 @@ html {
 /* A phrase that reads as one idea never splits across lines. Links are
    short, so each keeps to one line and one tile. */
 .keep-together,
-.cv-entry__body a { white-space: nowrap; }
+:is(.cv-entry__title, .cv-entry__body) a { white-space: nowrap; }
 
 .cv-entry__body + .cv-entry__body { margin-block-start: var(--line); }
 
@@ -418,7 +418,7 @@ a:focus-visible {
   outline-offset: 2px;
   border-radius: 2px;
 }
-/* A link in running text sits on a tile instead of an underline. The tile
+/* A link in a title or in running text sits on a tile instead of an underline. The tile
    is the link's own background. Inline padding is cancelled by a matching
    negative margin and block padding never moves an inline line, so the
    words stay exactly where they were. The block padding is sized from the
@@ -438,7 +438,7 @@ a:focus-visible {
   --link-tile-lit: 0.22;
 }
 
-.cv-entry__body a {
+:is(.cv-entry__title, .cv-entry__body) a {
   --tile-pad-inline: 0.18em;
   --tile-gap: 3px;
   font-weight: var(--weight-mid);
@@ -455,15 +455,21 @@ a:focus-visible {
     color 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* A title that is a link keeps the title's weight and ink. */
+.cv-entry__title a {
+  --link-ink: 1;
+  font-weight: inherit;
+}
+
 @supports (corner-shape: squircle) {
-  .cv-entry__body a {
+  :is(.cv-entry__title, .cv-entry__body) a {
     border-radius: 0.5em;
     corner-shape: squircle;
   }
 }
 
 @media (hover: hover) {
-  :root:not(.has-link-glow) .cv-entry__body a:hover {
+  :root:not(.has-link-glow) :is(.cv-entry__title, .cv-entry__body) a:hover {
     color: var(--text-lit);
     background-color: color-mix(in srgb, var(--text-lit) calc(100% * var(--link-tile-lit)), transparent);
   }
@@ -488,7 +494,7 @@ a:focus-visible {
   pointer-events: none;
 }
 
-:root.has-link-glow .cv-entry__body a {
+:root.has-link-glow :is(.cv-entry__title, .cv-entry__body) a {
   --tile-rest: color-mix(in srgb, var(--text-lit) calc(100% * var(--link-tile)), transparent);
   --tile-now: color-mix(in srgb, var(--tile-rest), transparent calc(100% * var(--lift)));
   --ink-now: color-mix(in srgb, var(--text-lit) calc(100% * (var(--link-ink) + (1 - var(--link-ink)) * var(--lift))), transparent);
@@ -497,23 +503,23 @@ a:focus-visible {
   transition: --lift 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-:root.has-link-glow[data-theme="dark"] .cv-entry__body a {
+:root.has-link-glow[data-theme="dark"] :is(.cv-entry__title, .cv-entry__body) a {
   text-shadow:
     0 0 1px rgb(255 255 255 / calc(0.35 * var(--lift))),
     0 0 10px rgb(255 255 255 / calc(0.45 * var(--lift)));
 }
 
-:root.has-link-glow .cv-entry__body a.is-raised {
+:root.has-link-glow :is(.cv-entry__title, .cv-entry__body) a.is-raised {
   position: relative;
   z-index: 4;
 }
 
-:root.has-link-glow .cv-entry__body a.is-lit {
+:root.has-link-glow :is(.cv-entry__title, .cv-entry__body) a.is-lit {
   --lift: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root.has-link-glow .cv-entry__body a { transition-duration: 120ms; }
+  :root.has-link-glow :is(.cv-entry__title, .cv-entry__body) a { transition-duration: 120ms; }
 }
 
 /* The site preview card (desktop, see links.js). Fixed to the viewport,

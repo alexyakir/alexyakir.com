@@ -1,4 +1,4 @@
-// Links in running text ignite under a mouse. One small WebGL canvas serves
+// Links in titles and running text ignite under a mouse. One small WebGL canvas serves
 // every link: it moves into the hovered entry, sits under the link, and
 // takes over the link's tile while it is lit.
 // The tile gets lighter, a soft light follows the cursor, the text glows,
@@ -10,7 +10,7 @@ const canHoverFine = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const root = document.documentElement;
 
-const links = [...document.querySelectorAll(".cv-entry__body a")];
+const links = [...document.querySelectorAll(".cv-entry__title a, .cv-entry__body a")];
 
 const CANVAS_W = 600;
 const CANVAS_H = 180;
