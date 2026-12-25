@@ -326,7 +326,8 @@ html {
    and gets two numbers: the area that stays darker than 20% ink, and the
    total ink. The two together (their geometric mean) are the same for all
    twelve, within 2%. Wide, bold wordmarks (HoneyBook, NanoCo) therefore sit
-   short, compact or light ones (Agoda, Figma) tall. */
+   short, compact or light ones (Agoda, Figma) tall. By eye, Navina, CareBestie and Figma still
+   looked large, so they sit under their measured height. */
 .cv-clients {
   --logo-scale: 1.06;
   --row: 62px;
@@ -360,7 +361,7 @@ html {
 }
 
 .cv-clients__logo--wix       { --logo-h: 16.1px; }
-.cv-clients__logo--figma     { --logo-h: 18.5px; }
+.cv-clients__logo--figma     { --logo-h: 17.2px; }
 .cv-clients__logo--nanoco    { --logo-h: 7.7px; }
 .cv-clients__logo--agoda     { --logo-h: 22.7px; }
 .cv-clients__logo--shopify   { --logo-h: 14.6px; }
@@ -373,9 +374,9 @@ html {
           mask: url("images/nanoclaw-wordmark.png") center / 100% 100% no-repeat;
 }
 .cv-clients__logo--honeybook { --logo-h: 7.8px; }
-.cv-clients__logo--navina    { --logo-h: 16.9px; }
+.cv-clients__logo--navina    { --logo-h: 14.8px; }
 .cv-clients__logo--deeto     { --logo-h: 14.3px; }
-.cv-clients__logo--carebestie { --logo-h: 17px; }
+.cv-clients__logo--carebestie { --logo-h: 14.8px; }
 .cv-clients__logo--anima     { --logo-h: 18px; }
 
 a {
