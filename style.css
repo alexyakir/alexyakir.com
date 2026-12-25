@@ -318,8 +318,8 @@ html {
 }
 
 /* Recent experience: nine marks, three to a row, on fixed rows of two lines
-   each. The outer columns hang from the column's two edges, so the grid is
-   as wide as the pictures under it. The middle marks are centred.
+   each. On a phone the outer columns hang from the column's two edges and the
+   middle marks are centred.
 
    Heights give every mark the same "stain": blurred at reading distance
    (3px Gaussian) and thresholded at 20% ink, each covers about the same
@@ -346,7 +346,6 @@ html {
 .cv-clients__team {
   display: flex;
   align-items: center;
-  justify-content: center;
   width: 100%;
   height: 100%;
   padding: 0;
@@ -359,8 +358,21 @@ html {
   transition: opacity 180ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.cv-clients__item:nth-child(3n + 1) .cv-clients__team { justify-content: flex-start; }
-.cv-clients__item:nth-child(3n) .cv-clients__team { justify-content: flex-end; }
+@media (max-width: 540px) {
+  .cv-clients__item:nth-child(3n + 2) .cv-clients__team { justify-content: center; }
+  .cv-clients__item:nth-child(3n) .cv-clients__team { justify-content: flex-end; }
+}
+
+/* On a wider column, columns hung from both edges drift apart and stop reading
+   as one group. There they sit a fixed step apart and start on the left, like
+   the text. */
+@media (min-width: 541px) {
+  .cv-clients {
+    justify-content: start;
+    column-gap: 56px;
+    margin-block-start: calc(var(--line) * 1.5);
+  }
+}
 
 /* The chosen team stays lit and the rest step back. */
 .cv-clients.has-shown .cv-clients__team:not(.is-shown) { opacity: 0.35; }

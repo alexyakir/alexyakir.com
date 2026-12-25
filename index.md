@@ -56,15 +56,15 @@ Alex taught design and frontend basics to B.Des. students at [Shenkar](https://w
 
 ## Recent experience
 
-- NanoCo: Story and brand, ahead of a funding round.
-- Agoda: Design and code support for teams, and internal tools.
-- Shopify: Built EasySizes, an app that helps shops cut returns.
-- HoneyBook: Hands-on design and code support.
-- Shenkar: Taught design and frontend basics to B.Des. students.
-- Figma: Creators Fund grant for an open-source design system.
-- Navina: Led design of diagnosis suggestions for doctors.
-- Wix: Wix Answers design system, then full-time frontend.
-- NanoClaw: Design and product demos for an open-source AI agent.
+- NanoCo: Alex worked on their story and brand before they went to raise money.
+- Agoda: Alex helped teams with design and code, and built tools for the staff.
+- Shopify: Alex built a Shopify app that shows the real size of a product.
+- HoneyBook: Alex helped with both the design and the code.
+- Shenkar: Alex taught design and basic web coding at this college.
+- Figma: Figma gave Alex a grant to build Functional UI Kit, which is free to use.
+- Navina: Alex led the design of a tool that suggests diagnoses to doctors.
+- Wix: Alex built the design system for their customer support app, then moved to coding full time.
+- NanoClaw: Alex designed for this open-source AI agent and made demos of what it can do.
 
 ## Pages
 
