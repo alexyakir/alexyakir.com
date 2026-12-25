@@ -318,8 +318,9 @@ html {
 }
 
 /* Recent experience: twelve marks in the shade of the paragraph text, each
-   centred on a card. The cards are equal and so are the gaps between them,
-   so the grid keeps its shape whatever the marks' own shapes are. A card is
+   centred on a card. The cards are equal and so are the 2px gaps between
+   them, so the grid keeps its shape whatever the marks' own shapes are. Only
+   the grid's four outer corners are round, like a picture's. A card is
    fainter than a link's tile, because it is not a link.
 
    Heights make every mark equally heavy. Each one is blurred (3px Gaussian)
@@ -336,21 +337,22 @@ html {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 2px;
+  border-radius: 18px;
+  overflow: hidden;
   margin-block-start: calc(var(--line) / 2);
 }
 
 :root[data-theme="dark"] .cv-clients { --card: 0.06; }
 
 @media (min-width: 541px) {
-  .cv-clients { --logo-scale: 1.3; gap: 10px; }
+  .cv-clients { --logo-scale: 1.3; }
 }
 
 .cv-clients__item {
   display: grid;
   place-items: center;
   aspect-ratio: 8 / 5;
-  border-radius: 12px;
   background-color: color-mix(in srgb, var(--text-lit) calc(100% * var(--card)), transparent);
 }
 
