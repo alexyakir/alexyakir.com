@@ -72,7 +72,7 @@ Alex taught design and frontend basics to B.Des. students at [Shenkar](https://w
 ## Pages
 
 - Developers, code that you or your AI agent can use: https://alexyakir.com/developers
-- Privacy, what this site records: https://alexyakir.com/privacy
+- Privacy: https://alexyakir.com/privacy
 
 ## Contact
 
