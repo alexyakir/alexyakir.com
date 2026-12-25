@@ -332,7 +332,7 @@ html {
    measured height. */
 .cv-clients {
   --logo-scale: 1.06;
-  --card: 0.04;
+  --card: 0.025;
   color: color-mix(in srgb, var(--text-lit) 85%, transparent);
   list-style: none;
   display: grid;
@@ -343,7 +343,7 @@ html {
   margin-block-start: calc(var(--line) / 2);
 }
 
-:root[data-theme="dark"] .cv-clients { --card: 0.06; }
+:root[data-theme="dark"] .cv-clients { --card: 0.04; }
 
 @media (min-width: 541px) {
   .cv-clients { --logo-scale: 1.3; }
