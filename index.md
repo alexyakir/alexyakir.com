@@ -65,6 +65,14 @@ Alex taught design and frontend basics to B.Des. students at [Shenkar](https://w
 - Navina: Led design of diagnosis suggestions for doctors.
 - Wix: Wix Answers design system, then full-time frontend.
 - NanoClaw: Design and product demos for an open-source AI agent.
+- CareBestie
+- Deeto
+- Anima
+
+## Pages
+
+- Developers, code that you or your AI agent can use: https://alexyakir.com/developers
+- Privacy, what this site records: https://alexyakir.com/privacy
 
 ## Contact
 

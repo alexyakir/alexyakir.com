@@ -285,125 +285,98 @@ html {
 /* A phrase that reads as one idea never splits across lines. Links are
    short, so each keeps to one line and one tile. */
 .keep-together,
-.cv-entry__body a { white-space: nowrap; }
+:is(.cv-entry__title, .cv-entry__body) a { white-space: nowrap; }
 
 .cv-entry__body + .cv-entry__body { margin-block-start: var(--line); }
 
-/* Recent experience: nine marks, three to a row, on fixed rows of two lines
-   each. The outer columns hang from the column's two edges, so the grid is
-   as wide as the pictures under it. The middle marks are centred.
+/* The small pages, in small quiet links at the end of the page. */
+.cv-foot {
+  display: flex;
+  gap: 1.25em;
+  margin-top: calc(3 * var(--line));
+  font-size: 14px;
+}
 
-   Heights give every mark the same "stain": blurred at reading distance
-   (3px Gaussian) and thresholded at 20% ink, each covers about the same
-   area. Wide wordmarks (HoneyBook, NanoCo) therefore sit short, compact or
-   light ones (Agoda) tall. */
+.cv-foot a {
+  position: relative;
+  color: color-mix(in srgb, var(--text-lit) 75%, transparent);
+  text-decoration: none;
+  transition: color 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* The words are small, so the area that takes a tap is larger. */
+.cv-foot a::before {
+  content: "";
+  position: absolute;
+  inset: -12px -0.6em;
+}
+
+.cv-foot a[aria-current] { color: var(--text-lit); }
+
+@media (hover: hover) {
+  .cv-foot a:hover { color: var(--text-lit); }
+}
+
+/* Recent experience: twelve marks, three to a row, on fixed rows, in the
+   shade of the paragraph text. The outer columns hang from the column's two
+   edges and the middle marks are centred, so the grid is as wide as the
+   pictures and the text above it.
+
+   Heights make every mark equally heavy. Each one is blurred (3px Gaussian)
+   and gets two numbers: the area that stays darker than 20% ink, and the
+   total ink. The two together (their geometric mean) are the same for all
+   twelve, within 2%. Wide, bold wordmarks (HoneyBook, NanoCo) therefore sit
+   short, compact or light ones (Agoda, Figma) tall. */
 .cv-clients {
-  --logo-scale: 1;
+  --logo-scale: 1.06;
+  --row: 62px;
+  color: color-mix(in srgb, var(--text-lit) 85%, transparent);
   list-style: none;
   display: grid;
   grid-template-columns: repeat(3, max-content);
-  grid-auto-rows: calc(var(--line) * 2.25);
-  justify-content: space-between;
-  /* Room for the label of a first-row logo under the entry's title. */
-  margin-block-start: var(--line);
-}
-
-@media (pointer: coarse) {
-  .cv-clients {
-    --logo-scale: 1.06;
-    margin-block-start: calc(var(--line) * 1.25);
-  }
-}
-
-.cv-clients__team {
-  display: flex;
+  grid-auto-rows: var(--row);
   align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  cursor: default;
-  -webkit-tap-highlight-color: transparent;
-  transition: opacity 180ms cubic-bezier(0.32, 0.72, 0, 1);
+  justify-content: space-between;
+  /* The rows hold most of the air above the first logos. */
+  margin-block-start: calc(var(--line) / 4);
 }
 
-.cv-clients__item:nth-child(3n + 1) .cv-clients__team { justify-content: flex-start; }
-.cv-clients__item:nth-child(3n) .cv-clients__team { justify-content: flex-end; }
-
-/* The chosen team stays lit and the rest step back. */
-.cv-clients.has-shown .cv-clients__team:not(.is-shown) { opacity: 0.35; }
-
-.cv-clients__team:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-  border-radius: 4px;
+/* A wider column would only pull the marks apart. They grow with it instead,
+   so the gaps stay close to the phone's. */
+@media (min-width: 541px) {
+  .cv-clients { --logo-scale: 1.36; --row: 66px; }
 }
 
-/* What I did for the team under the pointer. Same small plate as the labels
-   on the social bar. */
-.cv-clients-tip {
-  --x: 0px;
-  --y: 0px;
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  left: 0;
-  width: max-content;
-  max-width: min(100%, 360px);
-  padding: 5px 9px;
-  border-radius: 6px;
-  background: #0a0a0a;
-  color: #fafafa;
-  font-size: 13px;
-  line-height: 1.35;
-  text-wrap: balance;
-  pointer-events: none;
-  opacity: 0;
-  translate: var(--x) var(--y);
-  transition:
-    opacity 140ms cubic-bezier(0.32, 0.72, 0, 1),
-    translate 180ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-:root[data-theme="dark"] .cv-clients-tip { background: #262626; }
-
-.cv-clients-tip.is-open { opacity: 1; }
-
-.cv-clients-tip.is-instant { transition-property: opacity; }
-
-@media (pointer: coarse) {
-  .cv-clients-tip {
-    max-width: min(100%, 250px);
-    font-size: 14px;
-  }
-}
+.cv-clients__item:nth-child(3n + 2) { justify-self: center; }
+.cv-clients__item:nth-child(3n) { justify-self: end; }
 
 .cv-clients__logo {
   display: block;
   width: auto;
   max-width: 100%;
   height: calc(var(--logo-h) * var(--logo-scale));
+  /* An edge that falls between two screen pixels would be cut off. */
+  overflow: visible;
 }
 
-.cv-clients__logo--wix       { --logo-h: 19.5px; }
-.cv-clients__logo--figma     { --logo-h: 19.5px; }
-.cv-clients__logo--nanoco    { --logo-h: 9.5px; }
-.cv-clients__logo--agoda     { --logo-h: 26.5px; }
-.cv-clients__logo--shopify   { --logo-h: 19px; }
-.cv-clients__logo--shenkar   { --logo-h: 17.5px; }
+.cv-clients__logo--wix       { --logo-h: 16.1px; }
+.cv-clients__logo--figma     { --logo-h: 18.5px; }
+.cv-clients__logo--nanoco    { --logo-h: 7.7px; }
+.cv-clients__logo--agoda     { --logo-h: 22.7px; }
+.cv-clients__logo--shopify   { --logo-h: 14.6px; }
+.cv-clients__logo--shenkar   { --logo-h: 15.1px; }
 .cv-clients__logo--nanoclaw {
-  --logo-h: 11px;
+  --logo-h: 9.2px;
   aspect-ratio: 793 / 116;
   background: currentColor;
-  -webkit-mask: url("images/nanoclaw-wordmark.png") left center / contain no-repeat;
-          mask: url("images/nanoclaw-wordmark.png") left center / contain no-repeat;
+  -webkit-mask: url("images/nanoclaw-wordmark.png") center / 100% 100% no-repeat;
+          mask: url("images/nanoclaw-wordmark.png") center / 100% 100% no-repeat;
 }
-.cv-clients__logo--honeybook { --logo-h: 9.5px; }
-.cv-clients__logo--navina    { --logo-h: 20px; }
+.cv-clients__logo--honeybook { --logo-h: 7.8px; }
+.cv-clients__logo--navina    { --logo-h: 16.9px; }
+.cv-clients__logo--deeto     { --logo-h: 14.3px; }
+.cv-clients__logo--carebestie { --logo-h: 17px; }
+.cv-clients__logo--anima     { --logo-h: 18px; }
 
 a {
   color: inherit;
@@ -418,7 +391,7 @@ a:focus-visible {
   outline-offset: 2px;
   border-radius: 2px;
 }
-/* A link in running text sits on a tile instead of an underline. The tile
+/* A link in a title or in running text sits on a tile instead of an underline. The tile
    is the link's own background. Inline padding is cancelled by a matching
    negative margin and block padding never moves an inline line, so the
    words stay exactly where they were. The block padding is sized from the
@@ -438,7 +411,7 @@ a:focus-visible {
   --link-tile-lit: 0.22;
 }
 
-.cv-entry__body a {
+:is(.cv-entry__title, .cv-entry__body) a {
   --tile-pad-inline: 0.18em;
   --tile-gap: 3px;
   font-weight: var(--weight-mid);
@@ -455,15 +428,21 @@ a:focus-visible {
     color 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* A title that is a link keeps the title's weight and ink. */
+.cv-entry__title a {
+  --link-ink: 1;
+  font-weight: inherit;
+}
+
 @supports (corner-shape: squircle) {
-  .cv-entry__body a {
+  :is(.cv-entry__title, .cv-entry__body) a {
     border-radius: 0.5em;
     corner-shape: squircle;
   }
 }
 
 @media (hover: hover) {
-  :root:not(.has-link-glow) .cv-entry__body a:hover {
+  :root:not(.has-link-glow) :is(.cv-entry__title, .cv-entry__body) a:hover {
     color: var(--text-lit);
     background-color: color-mix(in srgb, var(--text-lit) calc(100% * var(--link-tile-lit)), transparent);
   }
@@ -488,7 +467,7 @@ a:focus-visible {
   pointer-events: none;
 }
 
-:root.has-link-glow .cv-entry__body a {
+:root.has-link-glow :is(.cv-entry__title, .cv-entry__body) a {
   --tile-rest: color-mix(in srgb, var(--text-lit) calc(100% * var(--link-tile)), transparent);
   --tile-now: color-mix(in srgb, var(--tile-rest), transparent calc(100% * var(--lift)));
   --ink-now: color-mix(in srgb, var(--text-lit) calc(100% * (var(--link-ink) + (1 - var(--link-ink)) * var(--lift))), transparent);
@@ -497,23 +476,23 @@ a:focus-visible {
   transition: --lift 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-:root.has-link-glow[data-theme="dark"] .cv-entry__body a {
+:root.has-link-glow[data-theme="dark"] :is(.cv-entry__title, .cv-entry__body) a {
   text-shadow:
     0 0 1px rgb(255 255 255 / calc(0.35 * var(--lift))),
     0 0 10px rgb(255 255 255 / calc(0.45 * var(--lift)));
 }
 
-:root.has-link-glow .cv-entry__body a.is-raised {
+:root.has-link-glow :is(.cv-entry__title, .cv-entry__body) a.is-raised {
   position: relative;
   z-index: 4;
 }
 
-:root.has-link-glow .cv-entry__body a.is-lit {
+:root.has-link-glow :is(.cv-entry__title, .cv-entry__body) a.is-lit {
   --lift: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root.has-link-glow .cv-entry__body a { transition-duration: 120ms; }
+  :root.has-link-glow :is(.cv-entry__title, .cv-entry__body) a { transition-duration: 120ms; }
 }
 
 /* The site preview card (desktop, see links.js). Fixed to the viewport,
@@ -989,6 +968,7 @@ a:focus-visible {
   }
   body { background: #fff; }
   .social-bar,
+  .cv-foot,
   .bottom-blur,
   .link-glow,
   .link-preview,

@@ -4,13 +4,6 @@
 
 .page :is(.cv-entry__head, .cv-entry__body, .ruler) { animation: none; }
 
-.page__home {
-  display: inline-block;
-  color: var(--text-lit);
-  font-weight: 800;
-  text-decoration: none;
-}
-
 .page__title {
   margin-block-start: calc(2 * var(--line));
   color: var(--text-lit);

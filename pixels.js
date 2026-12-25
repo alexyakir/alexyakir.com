@@ -23,7 +23,7 @@
 
 const root = document.documentElement;
 const portrait = document.querySelector(".portrait");
-const words = document.querySelectorAll(".cv-id__name, .cv-id__line, .cv-entry__head, .cv-entry__body, .cv-clients, .signup");
+const words = document.querySelectorAll(".cv-id__name, .cv-id__line, .cv-entry__head, .cv-entry__body, .cv-clients, .signup, .cv-foot");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 // Particles far away hardly follow the page's scroll, so they stay on the
