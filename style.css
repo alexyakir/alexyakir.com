@@ -317,9 +317,10 @@ html {
   .cv-foot a:hover { color: var(--text-lit); }
 }
 
-/* Recent experience: nine marks, three to a row, on fixed rows. The outer
-   columns hang from the column's two edges and the middle marks are centred,
-   so the grid is as wide as the pictures and the text above it.
+/* Recent experience: twelve marks, three to a row, on fixed rows, in the
+   shade of the paragraph text. The outer columns hang from the column's two
+   edges and the middle marks are centred, so the grid is as wide as the
+   pictures and the text above it.
 
    Heights give every mark the same "stain": blurred at reading distance
    (3px Gaussian) and thresholded at 20% ink, each covers about the same
@@ -328,6 +329,7 @@ html {
 .cv-clients {
   --logo-scale: 1.06;
   --row: 67.5px;
+  color: color-mix(in srgb, var(--text-lit) 85%, transparent);
   list-style: none;
   display: grid;
   grid-template-columns: repeat(3, max-content);
@@ -352,6 +354,8 @@ html {
   width: auto;
   max-width: 100%;
   height: calc(var(--logo-h) * var(--logo-scale));
+  /* An edge that falls between two screen pixels would be cut off. */
+  overflow: visible;
 }
 
 .cv-clients__logo--wix       { --logo-h: 19.5px; }
@@ -369,6 +373,9 @@ html {
 }
 .cv-clients__logo--honeybook { --logo-h: 9.5px; }
 .cv-clients__logo--navina    { --logo-h: 18px; }
+.cv-clients__logo--deeto     { --logo-h: 16.5px; }
+.cv-clients__logo--carebestie { --logo-h: 18px; }
+.cv-clients__logo--anima     { --logo-h: 19px; }
 
 a {
   color: inherit;
