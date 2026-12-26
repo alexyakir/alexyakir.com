@@ -45,6 +45,8 @@ Coming soon. Turns a flat photo into pieces you can pick up, swap or remove.
 
 Alex is a designer at core, self-taught in code. Alex ran a studio shipping MVPs for startups, and was creative director at one that was later acquired. Then came a big product company, first as a designer and then in full-time frontend. Since then Alex has helped companies and kept building products.
 
+Years of hard work gave Alex a deep understanding of the interactive medium. Now that AI makes it possible to build in natural language, the ideas Alex can explain, Alex can build. Alex is always happy to take on something interesting.
+
 ## Teaching
 
 Alex taught design and frontend basics to B.Des. students at [Shenkar](https://www.shenkar.ac.il/en/), and made a free [HTML/CSS course for designers](https://www.youtube.com/playlist?list=PLQIQtBQtKNiKEpIRzZS8i087vVqPruPLl).
