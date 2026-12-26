@@ -45,7 +45,7 @@ Coming soon. Turns a flat photo into pieces you can pick up, swap or remove.
 
 Alex is a designer at core, self-taught in code. Alex ran a studio shipping MVPs for startups, and was creative director at one that was later acquired. Then came a big product company, first as a designer and then in full-time frontend. Since then Alex has helped companies and kept building products.
 
-Alex is embracing the AI era: explaining something in plain words takes a deep understanding of it, and with AI, that explanation can become a working product. Alex has enough depth in design and code to get unblocked without help. Alex is happy to take on interesting problems, personal or for someone else.
+The ideas Alex can explain, Alex can build. Explaining something well takes a deep understanding of it, and that same depth, in design and in code, lets Alex get unblocked without help. That is why Alex is excited about the AI era, and happy to take on interesting problems, personal or for someone else.
 
 ## Teaching
 
