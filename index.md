@@ -45,7 +45,7 @@ Coming soon. Turns a flat photo into pieces you can pick up, swap or remove.
 
 Alex is a designer at core, self-taught in code. Alex ran a studio shipping MVPs for startups, and was creative director at one that was later acquired. Then came a big product company, first as a designer and then in full-time frontend. Since then Alex has helped companies and kept building products.
 
-These days Alex builds with AI. Knowing both design and code helps Alex explain what to build, and get unstuck along the way. Alex is always happy to take on something interesting.
+Along the way Alex kept going deeper into how software is built, and that taught Alex how to explain it in plain language. Now that Alex builds with AI, this is what keeps the work unblocked: the ideas Alex can explain, Alex can build. Alex is always happy to take on something interesting.
 
 ## Teaching
 
